@@ -11,8 +11,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/favicon"
 	"github.com/gofiber/fiber/v3/middleware/static"
+	"github.com/tudorhulban/analytics77/cmd"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
+	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/slogging"
+	"github.com/tudorhulban/analytics77/services/sstorage"
 	"github.com/tudorhulban/hxerrors"
 )
 
@@ -21,10 +24,10 @@ type ParamsInitializeApp struct {
 	ConfigPortHTTP  string
 	PathFilesPublic string
 
+	PathStorage string
+
 	KeyGeolocationAPI string
 	PathLogFile       string
-
-	OffsetUTCHours int64
 }
 
 type PiersInitializeApp struct {
@@ -33,12 +36,77 @@ type PiersInitializeApp struct {
 }
 
 func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App {
+	// validating piers
 	if piers.Writer == nil {
 		piers.Writer = os.Stderr
 	}
 
 	if piers.FuncExit == nil {
 		piers.FuncExit = os.Exit
+	}
+
+	// validating params
+	if len(params.PathStorage) == 0 {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp (passed params): %s\n",
+			hxerrors.ErrNilInput{
+				InputName: "PathStorage",
+			}.
+				Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	if len(params.KeyGeolocationAPI) == 0 {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp (passed params): %s\n",
+			hxerrors.ErrNilInput{
+				InputName: "KeyGeolocationAPI",
+			}.
+				Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	serviceStorage, errCrServiceStorage := sstorage.NewServiceStorage(
+		params.PathStorage,
+	)
+	if errCrServiceStorage != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error create service storage: %s\n",
+			errCrServiceStorage.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	serviceGeo, errCrServiceGeo := sgeo.NewServiceGeo(
+		&sgeo.ParamsNewServiceGeo{
+			APIKeyGeolocation: os.Getenv(cmd.OSAPIGeolocation),
+		},
+		serviceStorage,
+	)
+	if errCrServiceGeo != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error create service storage: %s\n",
+			errCrServiceGeo.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
 	}
 
 	listener, errListener := net.Listen( //nolint:noctx
@@ -77,6 +145,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		listener,
 		&transporttcp.PiersNewTransportTCP{
 			ServiceLogging: serviceLogging,
+			ServiceGeo:     serviceGeo,
 		},
 	)
 	if errCrTransport != nil {
