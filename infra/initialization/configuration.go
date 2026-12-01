@@ -21,6 +21,8 @@ type Configuration struct {
 	PathLogFile string
 	PathStorage string
 
+	DefaultIANALocation string
+
 	Sites []*site.Site
 }
 
@@ -71,7 +73,7 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 			)
 	}
 
-	initialization, exists := rawConfig["initialization"].(map[string]any)
+	initialization, exists := rawConfig[cmd.SectionInitialization].(map[string]any)
 	if !exists {
 		return nil,
 			errors.New(
@@ -79,9 +81,25 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 			)
 	}
 
+	defaults, exists := initialization["defaults"].(map[string]any)
+	if !exists {
+		return nil,
+			errors.New("invalid or missing defaults section")
+	}
+
+	defaultIANALocation, couldCastIANALocation := defaults[cmd.DefaultIANALocation].(string)
+	if !couldCastIANALocation {
+		return nil,
+			fmt.Errorf(
+				"invalid IANA Location as %v",
+				server[cmd.DefaultIANALocation],
+			)
+	}
+
 	rawSites, exists := initialization["sites"].([]any)
 	if !exists {
-		return nil, errors.New("invalid or missing sites configuration")
+		return nil,
+			errors.New("invalid or missing sites configuration")
 	}
 
 	var sites []*site.Site
@@ -89,7 +107,8 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 	for _, rawSite := range rawSites {
 		siteMap, ok := rawSite.(map[string]any)
 		if !ok {
-			return nil, errors.New("invalid site entry format")
+			return nil,
+				errors.New("invalid site entry format")
 		}
 
 		// fmt.Println(siteMap)
@@ -108,6 +127,8 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 
 			PathStorage: pathStorage,
 			PathLogFile: nameLogfile,
+
+			DefaultIANALocation: defaultIANALocation,
 
 			Sites: sites,
 		},

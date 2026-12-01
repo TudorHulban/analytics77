@@ -8,6 +8,10 @@ const OSAPIGeolocation = "API_KEY_GEOLOCATION"
 
 // configuration field names
 const (
+	SectionInitialization = "initialization"
+
+	DefaultIANALocation = "location_iana"
+
 	PortRPC  = "portRPC"
 	PortHTTP = "portHTTP"
 

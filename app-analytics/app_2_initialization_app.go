@@ -12,6 +12,8 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/favicon"
 	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/tudorhulban/analytics77/cmd"
+	"github.com/tudorhulban/analytics77/fixtures"
+	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/slogging"
@@ -141,11 +143,29 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		)
 	}
 
+	dataCenter, errCrDatacenter := datacenter.NewDataCenter(
+		datacenter.ParamsNewDataCenter{
+			DefaultIANALocation: fixtures.DefaultLocationIANA,
+		},
+	)
+	if errCrDatacenter != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error create datacenter: %s\n",
+			errCrDatacenter.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForPersistenceIssues,
+		)
+	}
+
 	transportTCP, errCrTransport := transporttcp.NewTransportTCP(
 		listener,
 		&transporttcp.PiersNewTransportTCP{
 			ServiceLogging: serviceLogging,
 			ServiceGeo:     serviceGeo,
+			Datacenter:     dataCenter,
 		},
 	)
 	if errCrTransport != nil {
@@ -198,6 +218,8 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 
 		serviceLogging:  serviceLogging,
 		fnFreeResources: fnCloseLogging,
+
+		datacenter: dataCenter,
 
 		portHTTP: params.ConfigPortHTTP,
 	}
