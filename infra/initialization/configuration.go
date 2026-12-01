@@ -18,7 +18,8 @@ type Configuration struct {
 	PortRPC  string
 	PortHTTP string
 
-	NameLogfile string
+	PathLogFile string
+	PathStorage string
 
 	Sites []*site.Site
 }
@@ -52,12 +53,21 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 			)
 	}
 
-	nameLogfile, couldCastNameLogfile := server["logfile"].(string)
+	nameLogfile, couldCastNameLogfile := server[cmd.PathLogFile].(string)
 	if !couldCastNameLogfile {
 		return nil,
 			fmt.Errorf(
 				"invalid name log file as %v",
-				server["logfile"],
+				server[cmd.PathLogFile],
+			)
+	}
+
+	pathStorage, couldCastPathStorage := server[cmd.PathStorage].(string)
+	if !couldCastPathStorage {
+		return nil,
+			fmt.Errorf(
+				"invalid name path storage as %v",
+				server[cmd.PathStorage],
 			)
 	}
 
@@ -93,9 +103,11 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 	}
 
 	return &Configuration{
-			PortRPC:     strconv.Itoa(int(portRPC)),
-			PortHTTP:    strconv.Itoa(int(portHTTP)),
-			NameLogfile: nameLogfile,
+			PortRPC:  strconv.Itoa(int(portRPC)),
+			PortHTTP: strconv.Itoa(int(portHTTP)),
+
+			PathStorage: pathStorage,
+			PathLogFile: nameLogfile,
 
 			Sites: sites,
 		},
@@ -114,7 +126,7 @@ func (c *Configuration) String() string {
 	sb.WriteString("Configuration {\n")
 	fmt.Fprintf(&sb, "  portRPC: %s\n", c.PortRPC)
 	fmt.Fprintf(&sb, "  portHTTP: %s\n", c.PortHTTP)
-	fmt.Fprintf(&sb, "  nameLogfile: %s\n", c.NameLogfile)
+	fmt.Fprintf(&sb, "  nameLogfile: %s\n", c.PathLogFile)
 
 	sb.WriteString("  sites: [\n")
 

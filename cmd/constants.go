@@ -10,4 +10,7 @@ const OSAPIGeolocation = "API_KEY_GEOLOCATION"
 const (
 	PortRPC  = "portRPC"
 	PortHTTP = "portHTTP"
+
+	PathStorage = "pathStorage"
+	PathLogFile = "logfile"
 )

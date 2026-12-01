@@ -60,11 +60,13 @@ func main() {
 
 	app := appanalytics.InitializeApp(
 		&appanalytics.ParamsInitializeApp{
-			ConfigPortRPC:   configuration.PortRPC,
-			ConfigPortHTTP:  configuration.PortHTTP,
-			PathFilesPublic: cmd.PublicFolder,
+			ConfigPortRPC:  configuration.PortRPC,
+			ConfigPortHTTP: configuration.PortHTTP,
 
-			PathLogFile:       configuration.NameLogfile,
+			PathFilesPublic: cmd.PublicFolder,
+			PathLogFile:     configuration.PathLogFile,
+			PathStorage:     configuration.PathStorage,
+
 			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
 		},
 
