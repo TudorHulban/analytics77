@@ -158,6 +158,10 @@ func (s *TransportTCP) Start() error {
 }
 
 func (s *TransportTCP) Stop() {
+	s.logContext.Print(
+		"TCP transport stopping ...",
+	)
+
 	_ = s.listener.Close()
 
 	s.wgHandleConnection.Wait() // Waits for active connections to finish processing
