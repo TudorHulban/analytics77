@@ -63,15 +63,15 @@ func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
 		return nil, hxerrors.ErrNilInput{InputName: "ip"}
 	}
 
-	ipStr := ip.String()
+	stringIP := ip.String()
 
-	if valueFromCache, errGetCache := s.cache.Get(ipStr); errGetCache == nil {
+	if valueFromCache, errGetCache := s.cache.Get(stringIP); errGetCache == nil {
 		return valueFromCache,
 			nil
 	}
 
-	if valueFromStorage, errStorage := s.serviceStorage.GetIPGeo(ipStr); errStorage == nil {
-		s.cache.Put(ipStr, *valueFromStorage)
+	if valueFromStorage, errStorage := s.serviceStorage.GetIPGeo(stringIP); errStorage == nil {
+		s.cache.Put(stringIP, *valueFromStorage)
 
 		return valueFromStorage,
 			nil
@@ -81,7 +81,7 @@ func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
 		&requestgeo.ParamsGetLocationByIP{
 			Client:    s.httpClient,
 			APIKey:    s.apiKeyGeolocation,
-			IPAddress: ipStr,
+			IPAddress: stringIP,
 		},
 	)
 	if errGetGeolocation != nil {
@@ -89,8 +89,8 @@ func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
 			errGetGeolocation
 	}
 
-	_ = s.serviceStorage.PutGeoIP(geoValue)
-	s.cache.Put(ipStr, *geoValue)
+	_ = s.serviceStorage.PutGeoIP(stringIP, geoValue)
+	s.cache.Put(stringIP, *geoValue)
 
 	return geoValue, nil
 }
