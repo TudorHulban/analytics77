@@ -7,7 +7,7 @@ import (
 	"github.com/tudorhulban/analytics77/domain/analytics"
 )
 
-func TestServiceStorage(t *testing.T) {
+func TestServiceStorage_Inserts(t *testing.T) {
 	serviceStorage, errCrServiceStorage := NewServiceStorage(t.TempDir())
 	require.NoError(t, errCrServiceStorage)
 	require.NotNil(t, serviceStorage)
