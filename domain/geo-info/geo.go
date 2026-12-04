@@ -1,4 +1,4 @@
-package analytics
+package geoinfo
 
 import (
 	"fmt"

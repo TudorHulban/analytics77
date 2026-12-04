@@ -7,7 +7,7 @@ import (
 
 	"github.com/prologic/bitcask"
 	"github.com/shamaton/msgpack/v3"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/hxerrors"
 )
 
@@ -64,7 +64,7 @@ func (s *ServiceStorage) Close() error {
 	return nil
 }
 
-func (s *ServiceStorage) PutGeoIP(ip string, valueGeoIP *analytics.GeoIP) error {
+func (s *ServiceStorage) PutGeoIP(ip string, valueGeoIP *geoinfo.GeoIP) error {
 	if len(ip) == 0 {
 		return hxerrors.ErrNilInput{
 			InputName: "ip",
@@ -85,7 +85,7 @@ func (s *ServiceStorage) PutGeoIP(ip string, valueGeoIP *analytics.GeoIP) error 
 	return s.db.Put([]byte(ip), raw)
 }
 
-func (s *ServiceStorage) GetIPGeo(ip string) (*analytics.GeoIP, error) {
+func (s *ServiceStorage) GetIPGeo(ip string) (*geoinfo.GeoIP, error) {
 	key := []byte(ip)
 
 	dbValue, errGet := s.db.Get(key)
@@ -98,7 +98,7 @@ func (s *ServiceStorage) GetIPGeo(ip string) (*analytics.GeoIP, error) {
 		return nil, errGet
 	}
 
-	var result analytics.GeoIP
+	var result geoinfo.GeoIP
 
 	if errUnmarshal := msgpack.Unmarshal(dbValue, &result); errUnmarshal != nil {
 		return nil,

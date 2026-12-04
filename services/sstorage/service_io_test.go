@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 )
 
 func exportToBuffer(t *testing.T, storage *ServiceStorage) *bytes.Buffer {
@@ -16,8 +16,8 @@ func exportToBuffer(t *testing.T, storage *ServiceStorage) *bytes.Buffer {
 
 	require.NoError(t,
 		storage.Export(
-			func(geoInfo GeoIPExport) error {
-				return geoInfo.writeBinaryTo(&buf)
+			func(geoInfo geoinfo.GeoIPExport) error {
+				return geoInfo.WriteBinaryJSONTo(&buf)
 			},
 		),
 	)
@@ -25,15 +25,15 @@ func exportToBuffer(t *testing.T, storage *ServiceStorage) *bytes.Buffer {
 	return &buf
 }
 
-func readAllFromBuffer(t *testing.T, buf *bytes.Buffer) []GeoIPExport {
+func readAllFromBuffer(t *testing.T, buf *bytes.Buffer) []geoinfo.GeoIPExport {
 	t.Helper()
 
 	reader := bytes.NewReader(buf.Bytes())
 
-	var entries []GeoIPExport
+	var entries []geoinfo.GeoIPExport
 
 	for {
-		geoInfo, couldRead, errRead := readGeoIPFrom(reader)
+		geoInfo, couldRead, errRead := geoinfo.ReadGeoIPFrom(reader)
 		require.NoError(t, errRead)
 
 		if !couldRead {
@@ -60,7 +60,7 @@ func TestServiceStorage_Export(t *testing.T) {
 	ip1 := "203.0.113.10"
 	ip2 := "203.0.113.20"
 
-	record1 := analytics.GeoIP{
+	record1 := geoinfo.GeoIP{
 		IsPrivate: false,
 	}
 	record1.ASN.AsNumber = "AS64510"
@@ -72,7 +72,7 @@ func TestServiceStorage_Export(t *testing.T) {
 	record1.Location.Postcode = "700000"
 	record1.Location.IsEU = true
 
-	record2 := analytics.GeoIP{
+	record2 := geoinfo.GeoIP{
 		IsPrivate: false,
 	}
 	record2.ASN.AsNumber = "AS64511"
@@ -101,7 +101,7 @@ func TestServiceStorage_Export(t *testing.T) {
 	// b. Export after records insert
 	afterInsertBuf := exportToBuffer(t, storageSource)
 	require.ElementsMatch(t,
-		[]GeoIPExport{
+		[]geoinfo.GeoIPExport{
 			{IP: ip1, Data: &record1},
 			{IP: ip2, Data: &record2},
 		},
@@ -109,12 +109,12 @@ func TestServiceStorage_Export(t *testing.T) {
 	)
 
 	// Update existing records
-	record1Updated := &analytics.GeoIP{IsPrivate: false}
+	record1Updated := &geoinfo.GeoIP{IsPrivate: false}
 	*record1Updated = record1
 	record1Updated.Location.City = "Cluj-Napoca"
 	record1Updated.Location.Postcode = "400000"
 
-	record2Updated := &analytics.GeoIP{IsPrivate: false}
+	record2Updated := &geoinfo.GeoIP{IsPrivate: false}
 	*record2Updated = record2
 	record2Updated.ASN.Organization = "Beta Cloud"
 	record2Updated.Location.City = "Munich"
@@ -126,7 +126,7 @@ func TestServiceStorage_Export(t *testing.T) {
 	// c. Export after records update
 	bufAfterUpdate := exportToBuffer(t, storageSource)
 	require.ElementsMatch(t,
-		[]GeoIPExport{
+		[]geoinfo.GeoIPExport{
 			{IP: ip1, Data: record1Updated},
 			{IP: ip2, Data: record2Updated},
 		},
@@ -134,8 +134,8 @@ func TestServiceStorage_Export(t *testing.T) {
 	)
 
 	storageSource.Export(
-		func(geoInfo GeoIPExport) error {
-			return geoInfo.writeTextTo(os.Stdout)
+		func(geoInfo geoinfo.GeoIPExport) error {
+			return geoInfo.WriteTextJONTo(os.Stdout)
 		},
 	)
 

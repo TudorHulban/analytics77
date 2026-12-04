@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
 )
@@ -47,7 +48,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			)
 	}
 
-	geoInfo := analytics.GeoIP{
+	geoInfo := geoinfo.GeoIP{
 		IsPrivate: true,
 	}
 

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 )
 
 func TestServiceStorage_Inserts(t *testing.T) {
@@ -23,7 +23,7 @@ func TestServiceStorage_Inserts(t *testing.T) {
 		func(t *testing.T) {
 			ip := "203.0.113.42"
 
-			want := &analytics.GeoIP{
+			want := &geoinfo.GeoIP{
 				IsPrivate: false,
 			}
 
@@ -63,14 +63,14 @@ func TestServiceStorage_Inserts(t *testing.T) {
 		func(t *testing.T) {
 			ip := "203.0.113.77"
 
-			var first analytics.GeoIP
+			var first geoinfo.GeoIP
 
 			first.Location.City = "Old City"
 			require.NoError(t,
 				serviceStorage.PutGeoIP(ip, &first),
 			)
 
-			var second analytics.GeoIP
+			var second geoinfo.GeoIP
 
 			second.Location.City = "New City"
 			require.NoError(t,
@@ -89,7 +89,7 @@ func TestServiceStorage_Inserts(t *testing.T) {
 	t.Run(
 		"4. validation errors on put",
 		func(t *testing.T) {
-			errEmptyIP := serviceStorage.PutGeoIP("", &analytics.GeoIP{})
+			errEmptyIP := serviceStorage.PutGeoIP("", &geoinfo.GeoIP{})
 			require.Error(t, errEmptyIP)
 
 			errNilVal := serviceStorage.PutGeoIP("203.0.113.1", nil)

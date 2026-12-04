@@ -2,79 +2,16 @@ package sstorage
 
 import (
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 
 	"github.com/shamaton/msgpack/v3"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/hxerrors"
 )
 
-type GeoIPExport struct {
-	Data *analytics.GeoIP `json:"data" msgpack:"data"`
-	IP   string           `json:"ip" msgpack:"ip"`
-}
-
-func (info GeoIPExport) writeBinaryTo(w io.Writer) error {
-	payload, errMarshal := msgpack.Marshal(info)
-	if errMarshal != nil {
-		return errMarshal
-	}
-
-	var lenBuf [4]byte
-	binary.BigEndian.PutUint32(lenBuf[:], uint32(len(payload))) //nolint:gosec
-
-	if _, err := w.Write(lenBuf[:]); err != nil { // Read the next N bytes as one complete record.
-		return err
-	}
-
-	_, errWriteTo := w.Write(payload)
-
-	return errWriteTo
-}
-
-func (info GeoIPExport) writeTextTo(w io.Writer) error {
-	payload, errMarshal := json.Marshal(info)
-	if errMarshal != nil {
-		return errMarshal
-	}
-
-	payload = append(payload, '\n')
-
-	_, errWriteTo := w.Write(payload)
-
-	return errWriteTo
-}
-
-func readGeoIPFrom(r io.Reader) (GeoIPExport, bool, error) {
-	var lenBuf [4]byte
-
-	_, errLen := io.ReadFull(r, lenBuf[:])
-	if errors.Is(errLen, io.EOF) {
-		return GeoIPExport{}, false, nil
-	}
-
-	if errLen != nil {
-		return GeoIPExport{}, false, errLen
-	}
-
-	payload := make([]byte, binary.BigEndian.Uint32(lenBuf[:]))
-	if _, errPayload := io.ReadFull(r, payload); errPayload != nil {
-		return GeoIPExport{}, false, errPayload
-	}
-
-	var entry GeoIPExport
-
-	if errUnmarshal := msgpack.Unmarshal(payload, &entry); errUnmarshal != nil {
-		return GeoIPExport{}, false, errUnmarshal
-	}
-
-	return entry, true, nil
-}
-
-func (s *ServiceStorage) Export(fn func(entry GeoIPExport) error) error {
+func (s *ServiceStorage) Export(fn func(entry geoinfo.GeoIPExport) error) error {
 	if fn == nil {
 		return hxerrors.ErrNilInput{
 			InputName: "fn",
@@ -95,7 +32,7 @@ func (s *ServiceStorage) Export(fn func(entry GeoIPExport) error) error {
 			}
 
 			return fn(
-				GeoIPExport{
+				geoinfo.GeoIPExport{
 					IP:   ip,
 					Data: geoIPInfo,
 				},
@@ -104,7 +41,7 @@ func (s *ServiceStorage) Export(fn func(entry GeoIPExport) error) error {
 	)
 }
 
-func (s *ServiceStorage) Import(entries []GeoIPExport) error {
+func (s *ServiceStorage) Import(entries []geoinfo.GeoIPExport) error {
 	for ix, entry := range entries {
 		if len(entry.IP) == 0 {
 			return fmt.Errorf(
@@ -172,7 +109,7 @@ func (s *ServiceStorage) LoadGeoIP(reader io.Reader) error {
 			)
 		}
 
-		var entry GeoIPExport
+		var entry geoinfo.GeoIPExport
 
 		if errUnmarshal := msgpack.Unmarshal(payload, &entry); errUnmarshal != nil {
 			return fmt.Errorf(
