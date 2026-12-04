@@ -17,7 +17,7 @@ func TestExtractConfiguration(t *testing.T) {
 	require.NotNil(t, configuration)
 	require.NotZero(t, configuration.PortRPC)
 	require.NotZero(t, configuration.PortHTTP)
-	require.NotZero(t, configuration.NameLogfile)
+	require.NotZero(t, configuration.PathLogFile)
 	require.NotZero(t, configuration.Sites)
 	require.NotZero(t, configuration.Sites[0].Name)
 	require.NotZero(t, configuration.Sites[0].SiteLocation)
