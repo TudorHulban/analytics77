@@ -11,6 +11,7 @@ import (
 	"github.com/tudorhulban/hxerrors"
 )
 
+// TODO: add capability of persisting the datacenter as backup to storage.
 type ServiceStorage struct {
 	db *bitcask.Bitcask
 }
