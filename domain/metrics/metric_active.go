@@ -1,6 +1,10 @@
-package analytics
+package metrics
 
-import "sync/atomic"
+import (
+	"sync/atomic"
+
+	"github.com/tudorhulban/analytics77/domain"
+)
 
 type MetricActive struct {
 	TopIPs              MetaActive[string]
@@ -8,8 +12,8 @@ type MetricActive struct {
 	TopCountries        MetaActive[string]
 	TopCities           MetaActive[string]
 	TopURLs             MetaActive[string]
-	TopOperatingSystems MetaActive[OS]
-	TopBrowsers         MetaActive[Browser]
+	TopOperatingSystems MetaActive[domain.OS]
+	TopBrowsers         MetaActive[domain.Browser]
 
 	RecordsPerPeriod atomic.Uint32
 }
@@ -38,11 +42,11 @@ func (m *MetricActive) GetTopURLs() *MetaActive[string] {
 	return &m.TopURLs
 }
 
-func (m *MetricActive) GetTopOperatingSystems() *MetaActive[OS] {
+func (m *MetricActive) GetTopOperatingSystems() *MetaActive[domain.OS] {
 	return &m.TopOperatingSystems
 }
 
-func (m *MetricActive) GetTopBrowsers() *MetaActive[Browser] {
+func (m *MetricActive) GetTopBrowsers() *MetaActive[domain.Browser] {
 	return &m.TopBrowsers
 }
 
@@ -66,14 +70,14 @@ func (m *MetricActive) IsZero() bool {
 	return true
 }
 
-func (m *MetricActive) deepCopyInto(dst *MetricActive) {
-	m.TopIPs.deepCopyInto(&dst.TopIPs)
-	m.TopASN.deepCopyInto(&dst.TopASN)
-	m.TopCountries.deepCopyInto(&dst.TopCountries)
-	m.TopCities.deepCopyInto(&dst.TopCities)
-	m.TopURLs.deepCopyInto(&dst.TopURLs)
-	m.TopOperatingSystems.deepCopyInto(&dst.TopOperatingSystems)
-	m.TopBrowsers.deepCopyInto(&dst.TopBrowsers)
+func (m *MetricActive) DeepCopyInto(dst *MetricActive) {
+	m.TopIPs.DeepCopyInto(&dst.TopIPs)
+	m.TopASN.DeepCopyInto(&dst.TopASN)
+	m.TopCountries.DeepCopyInto(&dst.TopCountries)
+	m.TopCities.DeepCopyInto(&dst.TopCities)
+	m.TopURLs.DeepCopyInto(&dst.TopURLs)
+	m.TopOperatingSystems.DeepCopyInto(&dst.TopOperatingSystems)
+	m.TopBrowsers.DeepCopyInto(&dst.TopBrowsers)
 
 	dst.RecordsPerPeriod.Store(m.RecordsPerPeriod.Load())
 }

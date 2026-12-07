@@ -1,9 +1,10 @@
-package analytics
+package metrics
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain"
 )
 
 func TestMonthActiveDeepCopyInto(t *testing.T) {
@@ -16,7 +17,7 @@ func TestMonthActiveDeepCopyInto(t *testing.T) {
 
 	src[5][12].RecordsPerPeriod.Store(7)
 	src[5][12].TopIPs.Increment("8.8.8.8", 4)
-	src[5][12].TopBrowsers.Increment(Chrome, 1)
+	src[5][12].TopBrowsers.Increment(domain.Chrome, 1)
 
 	src[30][23].RecordsPerPeriod.Store(1)
 	src[30][23].TopASN.Increment("AS1234", 9)
@@ -32,7 +33,7 @@ func TestMonthActiveDeepCopyInto(t *testing.T) {
 
 	require.Equal(t, uint32(7), dst[5][12].RecordsPerPeriod.Load())
 	require.Equal(t, uint32(4), dst[5][12].TopIPs.Count("8.8.8.8"))
-	require.Equal(t, uint32(1), dst[5][12].TopBrowsers.Count(Chrome))
+	require.Equal(t, uint32(1), dst[5][12].TopBrowsers.Count(domain.Chrome))
 
 	require.Equal(t, uint32(1), dst[30][23].RecordsPerPeriod.Load())
 	require.Equal(t, uint32(9), dst[30][23].TopASN.Count("AS1234"))

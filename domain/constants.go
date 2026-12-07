@@ -1,6 +1,6 @@
-package analytics
+package domain
 
-const maxUint32 = ^uint32(0)
+const MaxUint32 = ^uint32(0)
 
 const (
 	January   = 1
@@ -15,14 +15,4 @@ const (
 	October   = 10
 	November  = 11
 	December  = 12
-)
-
-const (
-	slotZero  = 0
-	slotOne   = 1
-	slotTwo   = 2
-	slotThree = 3
-	slotFour  = 4
-	slotFive  = 5
-	slotSix   = 6
 )

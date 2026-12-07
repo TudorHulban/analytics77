@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
@@ -74,26 +74,26 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 		uaString = userAgent[0]
 	}
 
-	var browser analytics.Browser
+	var browser domain.Browser
 
 	switch {
 	case strings.Contains(uaString, "CriOS"):
-		browser = analytics.Chrome
+		browser = domain.Chrome
 
 	case strings.Contains(uaString, "Safari") && !strings.Contains(uaString, "Chrome"):
-		browser = analytics.Safari
+		browser = domain.Safari
 
 	case strings.Contains(uaString, "Edg"):
-		browser = analytics.Edge
+		browser = domain.Edge
 
 	case strings.Contains(uaString, "Firefox"):
-		browser = analytics.Firefox
+		browser = domain.Firefox
 
 	case strings.Contains(uaString, "Brave"):
-		browser = analytics.Brave
+		browser = domain.Brave
 
 	case strings.Contains(uaString, "Chrome"):
-		browser = analytics.Chrome
+		browser = domain.Chrome
 
 	default:
 		browser = 0

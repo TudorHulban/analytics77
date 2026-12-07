@@ -1,4 +1,4 @@
-package analytics
+package metrics
 
 import (
 	"fmt"
@@ -71,7 +71,7 @@ func TestMetaActiveDeepCopyInto(t *testing.T) {
 
 	var destination MetaActive[string]
 
-	source.deepCopyInto(&destination)
+	source.DeepCopyInto(&destination)
 
 	// --- Occupancy mask copied correctly ---
 	require.Equal(t, source.occupied.Load(), destination.occupied.Load())

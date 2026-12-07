@@ -1,4 +1,4 @@
-package analytics
+package metrics
 
 import (
 	"fmt"
@@ -20,14 +20,14 @@ func (m *MonthActive) IsZero() bool {
 func (m *MonthActive) deepCopyInto(dst *MonthActive) {
 	for d := range 31 {
 		for h := range 24 {
-			m[d][h].deepCopyInto(&dst[d][h])
+			m[d][h].DeepCopyInto(&dst[d][h])
 		}
 	}
 }
 
-// getMetric does not verify input.
+// GetMetric does not verify input.
 // Check before calling.
-func (m *MonthActive) getMetric(day, hour int8) *MetricActive {
+func (m *MonthActive) GetMetric(day, hour int8) *MetricActive {
 	return &m[day][hour]
 }
 

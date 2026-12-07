@@ -6,7 +6,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 )
 
@@ -16,7 +16,7 @@ import (
 // This method uses a read lock because it does not mutate the DataCenter.
 // The caller must treat the returned pointer as read‑only unless they
 // explicitly coordinate ingestion through AddEvents.
-func (dc *DataCenter) GetRegistry(siteName site.SiteName) (*analytics.Registry, bool) {
+func (dc *DataCenter) GetRegistry(siteName site.SiteName) (*registry.Registry, bool) {
 	dc.mu.RLock()
 
 	dcSite, exists := dc.data[siteName]

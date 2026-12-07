@@ -1,6 +1,6 @@
-package analytics
+package registry
 
-// Package analytics implements a zero-allocation OLAP cube for high-throughput
+// Package registry implements a zero-allocation OLAP cube for high-throughput
 // telemetry ingestion and deterministic, bounded-time queries.
 //
 // This is systems-level code: fixed-shape arrays, atomic increments, no maps,

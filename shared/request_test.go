@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tudorhulban/analytics77/cmd"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/sstorage"
 	"github.com/tudorhulban/hxhelpers"
@@ -109,7 +109,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 					"82.77.237.37",
 					res.IP,
 				)
-				assert.Equal(t, analytics.Chrome, res.Browser)
+				assert.Equal(t, domain.Chrome, res.Browser)
 				assert.NotZero(t, res.ASNOrganization)
 
 				require.EqualValues(t,
@@ -136,7 +136,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 					res.SiteKey,
 					"should failback to IP",
 				)
-				assert.Equal(t, analytics.Safari, res.Browser)
+				assert.Equal(t, domain.Safari, res.Browser)
 			},
 		},
 		{
@@ -151,7 +151,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 			validate: func(t *testing.T, res *ParamsAddEvent) {
 				t.Helper()
 
-				assert.Equal(t, analytics.Browser(0), res.Browser)
+				assert.Equal(t, domain.Browser(0), res.Browser)
 			},
 		},
 	}

@@ -1,4 +1,4 @@
-package analytics
+package metrics
 
 func (m *MetaActive[T]) setOccupied(ix int) {
 	bit := uint32(1 << ix)

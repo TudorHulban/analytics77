@@ -1,15 +1,17 @@
-package analytics
+package registry
 
 import (
 	"sync"
 	"sync/atomic"
+
+	"github.com/tudorhulban/analytics77/domain/metrics"
 )
 
 // Registry keeps info as per UTC times.
 //
 // UTC does not depend on DST dates.
 type Registry struct {
-	Slots [7]*MonthActive
+	Slots [7]*metrics.MonthActive
 
 	CurrentSlot                atomic.Int32
 	CalendarMonthCurrentNumber atomic.Int32
@@ -47,7 +49,7 @@ func NewRegistry(inMonth int8) *Registry {
 	result.CalendarMonthCurrentNumber.Store(month)
 
 	for i := range result.Slots {
-		result.Slots[i] = &MonthActive{}
+		result.Slots[i] = &metrics.MonthActive{}
 	}
 
 	return &result
@@ -61,13 +63,13 @@ func (r *Registry) zeroSlot(slotNo int32) {
 			m := &slot[day][hour]
 			m.RecordsPerPeriod.Store(0)
 
-			m.TopIPs.reset()
-			m.TopASN.reset()
-			m.TopCountries.reset()
-			m.TopCities.reset()
-			m.TopURLs.reset()
-			m.TopOperatingSystems.reset()
-			m.TopBrowsers.reset()
+			m.TopIPs.Reset()
+			m.TopASN.Reset()
+			m.TopCountries.Reset()
+			m.TopCities.Reset()
+			m.TopURLs.Reset()
+			m.TopOperatingSystems.Reset()
+			m.TopBrowsers.Reset()
 		}
 	}
 }
@@ -75,22 +77,22 @@ func (r *Registry) zeroSlot(slotNo int32) {
 // CurrentMonth returns the active buffer for the current month.
 // Callers must not cache the returned pointer beyond a single logical
 // operation — always re-call CurrentMonth() for the next one.
-func (r *Registry) GetActiveSlot() *MonthActive {
+func (r *Registry) GetActiveSlot() *metrics.MonthActive {
 	return r.Slots[r.CurrentSlot.Load()]
 }
 
 // PreviousMonth returns the active buffer for the previous month.
 // Same caching rule as CurrentMonth.
-func (r *Registry) GetPreviousSlot() *MonthActive {
+func (r *Registry) GetPreviousSlot() *metrics.MonthActive {
 	prev := (r.CurrentSlot.Load() + int32(len(r.Slots)) - 1) % int32(len(r.Slots))
 
 	return r.Slots[prev]
 }
 
-func (*Registry) ForEachMetric(slot *MonthActive, fn func(day int8, hour int8, m *MetricActive)) {
+func (*Registry) ForEachMetric(slot *metrics.MonthActive, fn func(day int8, hour int8, m *metrics.MetricActive)) {
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			metric := (*slot).getMetric(day, hour)
+			metric := (*slot).GetMetric(day, hour)
 
 			fn(day, hour, metric)
 		}

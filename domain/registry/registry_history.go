@@ -1,6 +1,10 @@
-package analytics
+package registry
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/tudorhulban/analytics77/domain/metrics"
+)
 
 type MonthsBack uint8
 
@@ -44,7 +48,7 @@ func (m MonthsBack) String() string {
 // monthsBack = 4 → five months ago
 //
 // monthsBack = 5 → six months ago
-func (r *Registry) GetHistorySlot(monthsBack MonthsBack) (*MonthActive, error) {
+func (r *Registry) GetHistorySlot(monthsBack MonthsBack) (*metrics.MonthActive, error) {
 	if monthsBack >= MonthsBack(len(r.Slots)-1) {
 		return nil,
 			ErrInvalidInput

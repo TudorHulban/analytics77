@@ -1,10 +1,11 @@
-package analytics
+package registry
 
 import (
 	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain"
 )
 
 func TestPreviousMonthTotalRecords(t *testing.T) {
@@ -109,7 +110,7 @@ func TestCurrentMonthTotalRecordsForDay(t *testing.T) {
 }
 
 func TestPreviousMonthAggregateTopN(t *testing.T) {
-	r := NewRegistry(January)
+	r := NewRegistry(domain.January)
 
 	previousSlot := r.GetPreviousSlot()
 
@@ -150,7 +151,7 @@ func TestPreviousMonthAggregateTopN(t *testing.T) {
 }
 
 func TestCurrentMonthAggregateTopN(t *testing.T) {
-	r := NewRegistry(January)
+	r := NewRegistry(domain.January)
 
 	// Bucket 1
 	r.GetActiveSlot()[0][0].RecordsPerPeriod.Store(1)
@@ -193,7 +194,7 @@ func TestCurrentMonthAggregateTopN(t *testing.T) {
 }
 
 func TestAggregateTopN_History(t *testing.T) {
-	r := NewRegistry(January)
+	r := NewRegistry(domain.January)
 
 	slot6, errHistory6 := r.GetHistorySlot(6)
 	require.Error(t, errHistory6)
@@ -212,7 +213,7 @@ func TestAggregateTopN_History(t *testing.T) {
 	// add to active slot to check history picks from right slots
 	// below should not be counted in history
 	activeSlot := r.GetActiveSlot()
-	metric := activeSlot.getMetric(1, 1)
+	metric := activeSlot.GetMetric(1, 1)
 	metric.TopCountries.Names[0].Store(&countryRO)
 
 	slotPreviousMonth[1][5].RecordsPerPeriod.Store(1)

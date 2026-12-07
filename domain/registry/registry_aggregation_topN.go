@@ -1,15 +1,20 @@
-package analytics
+package registry
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/tudorhulban/analytics77/domain"
+	"github.com/tudorhulban/analytics77/domain/metrics"
+)
 
 type AggregatedTopN struct {
-	IPs       MetaActive[string]
-	ASN       MetaActive[string]
-	Countries MetaActive[string]
-	Cities    MetaActive[string]
-	URL       MetaActive[string]
-	OS        MetaActive[OS]
-	Browsers  MetaActive[Browser]
+	IPs       metrics.MetaActive[string]
+	ASN       metrics.MetaActive[string]
+	Countries metrics.MetaActive[string]
+	Cities    metrics.MetaActive[string]
+	URL       metrics.MetaActive[string]
+	OS        metrics.MetaActive[domain.OS]
+	Browsers  metrics.MetaActive[domain.Browser]
 }
 
 func (a *AggregatedTopN) IsZero() bool {

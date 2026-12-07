@@ -1,4 +1,4 @@
-package analytics
+package metrics
 
 import (
 	"fmt"

@@ -1,20 +1,22 @@
-package analytics
+package registry
 
-func (*Registry) aggregateHour(fromMetric *MetricActive) *AggregatedTopN {
+import "github.com/tudorhulban/analytics77/domain/metrics"
+
+func (*Registry) aggregateHour(fromMetric *metrics.MetricActive) *AggregatedTopN {
 	var result AggregatedTopN
 
 	if (*fromMetric).GetRecordsPerPeriod() == 0 {
 		return &result
 	}
 
-	(*fromMetric).GetTopIPs().deepCopyInto(&result.IPs)
-	(*fromMetric).GetTopASNs().deepCopyInto(&result.ASN)
-	(*fromMetric).GetTopCountries().deepCopyInto(&result.Countries)
-	(*fromMetric).GetTopCities().deepCopyInto(&result.Cities)
-	(*fromMetric).GetTopURLs().deepCopyInto(&result.URL)
+	(*fromMetric).GetTopIPs().DeepCopyInto(&result.IPs)
+	(*fromMetric).GetTopASNs().DeepCopyInto(&result.ASN)
+	(*fromMetric).GetTopCountries().DeepCopyInto(&result.Countries)
+	(*fromMetric).GetTopCities().DeepCopyInto(&result.Cities)
+	(*fromMetric).GetTopURLs().DeepCopyInto(&result.URL)
 
-	(*fromMetric).GetTopOperatingSystems().deepCopyInto(&result.OS)
-	(*fromMetric).GetTopBrowsers().deepCopyInto(&result.Browsers)
+	(*fromMetric).GetTopOperatingSystems().DeepCopyInto(&result.OS)
+	(*fromMetric).GetTopBrowsers().DeepCopyInto(&result.Browsers)
 
 	return &result
 }
@@ -27,7 +29,7 @@ func (r *Registry) CurrentMonthAggregateTopNForHour(day, hour int8) (*Aggregated
 
 	currentMonth := r.GetActiveSlot()
 
-	return r.aggregateHour((*currentMonth).getMetric(day, hour)), nil
+	return r.aggregateHour((*currentMonth).GetMetric(day, hour)), nil
 }
 
 func (r *Registry) PreviousMonthAggregateTopNForHour(day, hour int8) (*AggregatedTopN, error) {
@@ -38,7 +40,7 @@ func (r *Registry) PreviousMonthAggregateTopNForHour(day, hour int8) (*Aggregate
 
 	previousMonth := r.GetPreviousSlot()
 
-	return r.aggregateHour((*previousMonth).getMetric(day, hour)), nil
+	return r.aggregateHour((*previousMonth).GetMetric(day, hour)), nil
 }
 
 func (r *Registry) PreviousMonthTotalRecords() uint32 {
@@ -48,7 +50,7 @@ func (r *Registry) PreviousMonthTotalRecords() uint32 {
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			result = result + (*previousMonth).getMetric(day, hour).GetRecordsPerPeriod()
+			result = result + (*previousMonth).GetMetric(day, hour).GetRecordsPerPeriod()
 		}
 	}
 
@@ -66,7 +68,7 @@ func (r *Registry) PreviousMonthTotalRecordsForDay(day int8) uint32 {
 
 	r.ForEachMetric(
 		previousSlot,
-		func(d int8, h int8, m *MetricActive) {
+		func(d int8, h int8, m *metrics.MetricActive) {
 			if d == day {
 				result = result + (*m).GetRecordsPerPeriod()
 			}
@@ -83,7 +85,7 @@ func (r *Registry) CurrentMonthTotalRecords() uint32 {
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			result = result + (*currentSlot).getMetric(day, hour).GetRecordsPerPeriod()
+			result = result + (*currentSlot).GetMetric(day, hour).GetRecordsPerPeriod()
 		}
 	}
 
@@ -100,7 +102,7 @@ func (r *Registry) CurrentMonthTotalRecordsForDay(day int8) uint32 {
 	currentSlot := r.GetActiveSlot()
 
 	for hour := range int8(24) {
-		m := (*currentSlot).getMetric(day, hour)
+		m := (*currentSlot).GetMetric(day, hour)
 
 		result = result + (*m).GetRecordsPerPeriod()
 	}
@@ -108,7 +110,7 @@ func (r *Registry) CurrentMonthTotalRecordsForDay(day int8) uint32 {
 	return result
 }
 
-func (*Registry) mergeHourInto(from *MetricActive, dst *AggregatedTopN) {
+func (*Registry) mergeHourInto(from *metrics.MetricActive, dst *AggregatedTopN) {
 	if from.GetRecordsPerPeriod() == 0 {
 		return
 	}
@@ -134,7 +136,7 @@ func (r *Registry) PreviousMonthAggregateTopNForDay(day int8) (*AggregatedTopN, 
 	previousSlot := r.GetPreviousSlot()
 
 	for hour := range int8(24) {
-		r.mergeHourInto((*previousSlot).getMetric(day, hour), &result)
+		r.mergeHourInto((*previousSlot).GetMetric(day, hour), &result)
 	}
 
 	return &result, nil
@@ -149,7 +151,7 @@ func (r *Registry) PreviousMonthAggregateTopN() *AggregatedTopN {
 	var result AggregatedTopN
 
 	r.PreviousMonthForEach(
-		func(_, _ int8, m *MetricActive) {
+		func(_, _ int8, m *metrics.MetricActive) {
 			r.mergeHourInto(m, &result)
 		},
 	)
@@ -168,7 +170,7 @@ func (r *Registry) CurrentMonthAggregateTopNForDay(day int8) (*AggregatedTopN, e
 	currentSlot := r.GetActiveSlot()
 
 	for hour := range int8(24) {
-		r.mergeHourInto((*currentSlot).getMetric(day, hour), &result)
+		r.mergeHourInto((*currentSlot).GetMetric(day, hour), &result)
 	}
 
 	return &result, nil
@@ -178,7 +180,7 @@ func (r *Registry) CurrentMonthAggregateTopN() *AggregatedTopN {
 	var result AggregatedTopN
 
 	r.CurrentMonthForEach(
-		func(_, _ int8, m *MetricActive) {
+		func(_, _ int8, m *metrics.MetricActive) {
 			r.mergeHourInto(m, &result)
 		},
 	)
@@ -200,7 +202,7 @@ func (r *Registry) HistoryAggregateTopNForDay(month MonthsBack, day int8) (*Aggr
 	}
 
 	for hour := range int8(24) {
-		m := slotHistory.getMetric(day, hour)
+		m := slotHistory.GetMetric(day, hour)
 
 		if m.GetRecordsPerPeriod() == 0 {
 			continue
@@ -234,7 +236,7 @@ func (r *Registry) HistoryAggregateTopNForMonth(month MonthsBack) (*AggregatedTo
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			r.mergeHourInto((*slotHistory).getMetric(day, hour), &result)
+			r.mergeHourInto((*slotHistory).GetMetric(day, hour), &result)
 		}
 	}
 
@@ -255,20 +257,20 @@ func (r *Registry) HistoryAggregateTopNForHour(month MonthsBack, day, hour int8)
 			errHistory
 	}
 
-	fromMetric := (*slotHistory).getMetric(day, hour)
+	fromMetric := (*slotHistory).GetMetric(day, hour)
 
 	if (*fromMetric).GetRecordsPerPeriod() == 0 {
 		return &result, nil
 	}
 
-	(*fromMetric).GetTopIPs().deepCopyInto(&result.IPs)
-	(*fromMetric).GetTopASNs().deepCopyInto(&result.ASN)
-	(*fromMetric).GetTopCountries().deepCopyInto(&result.Countries)
-	(*fromMetric).GetTopCities().deepCopyInto(&result.Cities)
-	(*fromMetric).GetTopURLs().deepCopyInto(&result.URL)
+	(*fromMetric).GetTopIPs().DeepCopyInto(&result.IPs)
+	(*fromMetric).GetTopASNs().DeepCopyInto(&result.ASN)
+	(*fromMetric).GetTopCountries().DeepCopyInto(&result.Countries)
+	(*fromMetric).GetTopCities().DeepCopyInto(&result.Cities)
+	(*fromMetric).GetTopURLs().DeepCopyInto(&result.URL)
 
-	(*fromMetric).GetTopOperatingSystems().deepCopyInto(&result.OS)
-	(*fromMetric).GetTopBrowsers().deepCopyInto(&result.Browsers)
+	(*fromMetric).GetTopOperatingSystems().DeepCopyInto(&result.OS)
+	(*fromMetric).GetTopBrowsers().DeepCopyInto(&result.Browsers)
 
 	return &result, nil
 }
@@ -285,7 +287,7 @@ func (r *Registry) HistoryAggregateTopN() *AggregatedTopN {
 
 		// reuse the existing aggregator for a single month
 		r.MonthForEach(slot,
-			func(_, _ int8, m *MetricActive) {
+			func(_, _ int8, m *metrics.MetricActive) {
 				r.mergeHourInto(m, &result)
 			},
 		)
@@ -305,7 +307,7 @@ func (r *Registry) HistoryTotalRecords() uint32 {
 
 		for day := range int8(31) {
 			for hour := range int8(24) {
-				result = result + (*slot).getMetric(day, hour).GetRecordsPerPeriod()
+				result = result + (*slot).GetMetric(day, hour).GetRecordsPerPeriod()
 			}
 		}
 	}
@@ -331,7 +333,7 @@ func (r *Registry) HistoryTotalRecordsForMonth(monthsBack MonthsBack) uint32 {
 
 	for day := int8(0); day < 31; day++ {
 		for hour := int8(0); hour < 24; hour++ {
-			result = result + slot.getMetric(day, hour).GetRecordsPerPeriod()
+			result = result + slot.GetMetric(day, hour).GetRecordsPerPeriod()
 		}
 	}
 
@@ -351,7 +353,7 @@ func (r *Registry) HistoryTotalRecordsForDay(monthsBack MonthsBack, day int8) ui
 	var result uint32
 
 	for hour := range int8(24) {
-		result = result + slot.getMetric(day, hour).GetRecordsPerPeriod()
+		result = result + slot.GetMetric(day, hour).GetRecordsPerPeriod()
 	}
 
 	return result
@@ -367,5 +369,5 @@ func (r *Registry) HistoryTotalRecordsForHour(monthsBack MonthsBack, day, hour i
 		return 0
 	}
 
-	return slot.getMetric(day, hour).GetRecordsPerPeriod()
+	return slot.GetMetric(day, hour).GetRecordsPerPeriod()
 }

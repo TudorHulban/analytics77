@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
 	"github.com/tudorhulban/analytics77/domain/calendar"
+	"github.com/tudorhulban/analytics77/domain/metrics"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
@@ -88,7 +89,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 	//    We do NOT increment inside the lock.
 	//    We only ensure that dc.data[site] exists and is stable.
 	//
-	resolvedMetrics := make([]*analytics.MetricActive, len(indexesNoError))
+	resolvedMetrics := make([]*metrics.MetricActive, len(indexesNoError))
 
 	dc.mu.Lock()
 	for outIx, eventIndex := range indexesNoError {
@@ -103,7 +104,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 					Name:         forSiteName,
 					SiteLocation: dc.defaultIANALocation,
 				},
-				Data: analytics.NewRegistry(
+				Data: registry.NewRegistry(
 					int8(dc.defaultTimeNow().Month()), //nolint:gosec
 				),
 			}

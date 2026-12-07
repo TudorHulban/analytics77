@@ -1,6 +1,8 @@
-package analytics
+package registry
 
-func (r *Registry) PreviousMonthForEach(action func(day, hour int8, m *MetricActive)) {
+import "github.com/tudorhulban/analytics77/domain/metrics"
+
+func (r *Registry) PreviousMonthForEach(action func(day, hour int8, m *metrics.MetricActive)) {
 	if action == nil {
 		return
 	}
@@ -9,7 +11,7 @@ func (r *Registry) PreviousMonthForEach(action func(day, hour int8, m *MetricAct
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			m := (*previousSlot).getMetric(day, hour)
+			m := (*previousSlot).GetMetric(day, hour)
 
 			if m.GetRecordsPerPeriod() != 0 {
 				action(day, hour, m)
@@ -18,7 +20,7 @@ func (r *Registry) PreviousMonthForEach(action func(day, hour int8, m *MetricAct
 	}
 }
 
-func (r *Registry) CurrentMonthForEach(action func(day, hour int8, m *MetricActive)) {
+func (r *Registry) CurrentMonthForEach(action func(day, hour int8, m *metrics.MetricActive)) {
 	if action == nil {
 		return
 	}
@@ -27,7 +29,7 @@ func (r *Registry) CurrentMonthForEach(action func(day, hour int8, m *MetricActi
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			m := (*activeSlot).getMetric(day, hour)
+			m := (*activeSlot).GetMetric(day, hour)
 
 			if m.GetRecordsPerPeriod() != 0 {
 				action(day, hour, m)
@@ -36,14 +38,14 @@ func (r *Registry) CurrentMonthForEach(action func(day, hour int8, m *MetricActi
 	}
 }
 
-func (*Registry) MonthForEach(slot *MonthActive, action func(day, hour int8, m *MetricActive)) {
+func (*Registry) MonthForEach(slot *metrics.MonthActive, action func(day, hour int8, m *metrics.MetricActive)) {
 	if action == nil || slot == nil {
 		return
 	}
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			m := slot.getMetric(day, hour)
+			m := slot.GetMetric(day, hour)
 
 			if m.GetRecordsPerPeriod() != 0 {
 				action(day, hour, m)
@@ -64,7 +66,7 @@ func (*Registry) MonthForEach(slot *MonthActive, action func(day, hour int8, m *
 //   - `monthsBack` is computed relative to the current slot via modulo arithmetic.
 //   - The physical slot index and the logical monthsBack value are not the same.
 //   - The callback receives the real metric from the underlying slot, not a remapped copy.
-func (r *Registry) HistoryForEach(action func(monthsBack, day, hour int8, m *MetricActive)) {
+func (r *Registry) HistoryForEach(action func(monthsBack, day, hour int8, m *metrics.MetricActive)) {
 	if action == nil {
 		return
 	}

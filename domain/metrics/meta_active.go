@@ -1,9 +1,11 @@
-package analytics
+package metrics
 
 import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+
+	"github.com/tudorhulban/analytics77/domain"
 )
 
 // OCCUPANCY MASK
@@ -66,8 +68,8 @@ outer:
 
 				var newVal uint32
 
-				if oldVal > maxUint32-byValue {
-					newVal = maxUint32
+				if oldVal > domain.MaxUint32-byValue {
+					newVal = domain.MaxUint32
 				} else {
 					newVal = oldVal + byValue
 				}
@@ -131,8 +133,8 @@ outer:
 
 				var newVal uint32
 
-				if oldVal > maxUint32-byValue {
-					newVal = maxUint32
+				if oldVal > domain.MaxUint32-byValue {
+					newVal = domain.MaxUint32
 				} else {
 					newVal = oldVal + byValue
 				}
@@ -151,7 +153,7 @@ outer:
 	}
 }
 
-func (m *MetaActive[T]) deepCopyInto(dst *MetaActive[T]) {
+func (m *MetaActive[T]) DeepCopyInto(dst *MetaActive[T]) {
 	// 1. Copy non-atomic fields
 	dst.occupied.Store(m.occupied.Load())
 
@@ -331,10 +333,10 @@ func (m *MetaActive[T]) MergeFrom(src *MetaActive[T]) {
 	m.occupied.Store(occ)
 }
 
-func (m *MetaActive[T]) reset() {
-	for i := range m.Names {
-		m.Names[i].Store(nil)
-		m.Values[i].Store(0)
+func (m *MetaActive[T]) Reset() {
+	for ix := range m.Names {
+		m.Names[ix].Store(nil)
+		m.Values[ix].Store(0)
 	}
 
 	m.occupied.Store(0)

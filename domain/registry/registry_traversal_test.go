@@ -1,9 +1,11 @@
-package analytics
+package registry
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 )
 
 func TestPreviousMonthForEach(t *testing.T) {
@@ -21,7 +23,7 @@ func TestPreviousMonthForEach(t *testing.T) {
 	}
 
 	r.PreviousMonthForEach(
-		func(day int8, hour int8, m *MetricActive) {
+		func(day int8, hour int8, m *metrics.MetricActive) {
 			calls = append(
 				calls,
 				struct {
@@ -72,7 +74,7 @@ func TestCurrentMonthForEach(t *testing.T) {
 	}
 
 	r.CurrentMonthForEach(
-		func(day, hour int8, m *MetricActive) {
+		func(day, hour int8, m *metrics.MetricActive) {
 			calls = append(
 				calls,
 				struct {
@@ -110,7 +112,7 @@ func TestCurrentMonthForEach(t *testing.T) {
 }
 
 func TestHistoryForEach(t *testing.T) {
-	r := NewRegistry(January)
+	r := NewRegistry(domain.January)
 
 	slot1, errHistory0 := r.GetHistorySlot(FromPreviousMonth)
 	require.NoError(t, errHistory0)
@@ -139,7 +141,7 @@ func TestHistoryForEach(t *testing.T) {
 	var records []record
 
 	r.HistoryForEach(
-		func(month, day, hour int8, m *MetricActive) {
+		func(month, day, hour int8, m *metrics.MetricActive) {
 			records = append(
 				records,
 				record{

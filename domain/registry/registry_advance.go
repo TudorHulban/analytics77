@@ -1,4 +1,4 @@
-package analytics
+package registry
 
 // Advance is not safe for concurrent callers.
 func (r *Registry) Advance() {
