@@ -16,6 +16,9 @@ import (
 // in pipe-separated format:
 // v2|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=...|os=...|browsers=...
 func (r *Registry) Export(version string, w io.Writer) error {
+	r.muAdvance.Lock() // or r.muAdvance.Lock() if muAdvance is a sync.Mutex
+	defer r.muAdvance.Unlock()
+
 	bw := bufio.NewWriter(w)
 
 	now := time.Now()
