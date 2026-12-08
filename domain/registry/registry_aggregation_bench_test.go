@@ -4,11 +4,11 @@ import "testing"
 
 func BenchmarkPreviousMonthAggregateTopN(b *testing.B) {
 	// 1. Prepare registry with synthetic data
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			previousSlot := r.GetPreviousSlot()
+			previousSlot := registry.GetPreviousSlot()
 
 			m := (*previousSlot).GetMetric(day, hour)
 			m.RecordsPerPeriod.Store(1)
@@ -28,17 +28,17 @@ func BenchmarkPreviousMonthAggregateTopN(b *testing.B) {
 	b.ResetTimer()
 
 	for b.Loop() {
-		_ = r.PreviousMonthAggregateTopN()
+		_ = registry.PreviousMonthAggregateTopN()
 	}
 }
 
 func BenchmarkCurrentMonthAggregateTopN(b *testing.B) {
 	// 1. Prepare registry with synthetic data
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
 	for day := range int8(31) {
 		for hour := range int8(24) {
-			currentSlot := r.GetActiveSlot()
+			currentSlot := registry.GetActiveSlot()
 
 			m := (*currentSlot).GetMetric(day, hour)
 			m.RecordsPerPeriod.Store(1)
@@ -58,7 +58,7 @@ func BenchmarkCurrentMonthAggregateTopN(b *testing.B) {
 	b.ResetTimer()
 
 	for b.Loop() {
-		_ = r.CurrentMonthAggregateTopN()
+		_ = registry.CurrentMonthAggregateTopN()
 	}
 }
 

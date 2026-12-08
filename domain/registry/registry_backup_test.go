@@ -1,0 +1,196 @@
+package registry
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain/metrics"
+)
+
+func TestRegistry_ExportAndImport(t *testing.T) {
+	registry := NewRegistry(0) // replace with your constructor or &Registry{...}
+
+	// Slot A (initial previous slot)
+	slotA := registry.GetPreviousSlot()
+	slotA[0][0].RecordsPerPeriod.Store(1)
+	slotA[0][0].TopIPs.Increment("1.1.1.1", 3)
+	slotA[0][0].TopCountries.Increment("RO", 2)
+
+	slotA[5][12].RecordsPerPeriod.Store(1)
+	slotA[5][12].TopIPs.Increment("1.1.1.1", 7)
+	slotA[5][12].TopIPs.Increment("8.8.8.8", 4)
+	slotA[5][12].TopCountries.Increment("US", 5)
+
+	// Slot B (initial active slot)
+	slotB := registry.GetActiveSlot()
+	slotB[8][2].RecordsPerPeriod.Store(4)
+
+	// Advance so a 3rd slot becomes active while slotB becomes previous and slotA stays older
+	registry.Advance()
+
+	slotC := registry.GetActiveSlot()
+	slotC[1][14].RecordsPerPeriod.Store(9)
+	slotC[1][14].TopIPs.Increment("9.9.9.9", 6)
+	slotC[1][14].TopCountries.Increment("DE", 3)
+
+	var buf bytes.Buffer
+
+	if err := registry.Export("v2", &buf); err != nil {
+		t.Fatalf("Export failed: %v", err)
+	}
+
+	raw := strings.TrimSpace(buf.String())
+	if raw == "" {
+		t.Fatal("expected non-empty backup output")
+	}
+
+	lines := strings.Split(raw, "\n")
+	if len(lines) != 4 {
+		t.Fatalf("expected 4 bucket lines across 3 slots, got %d:\n%s", len(lines), buf.String())
+	}
+
+	gotByKey := make(map[string]string, len(lines))
+	monthsSeen := make(map[string]struct{})
+
+	for _, line := range lines {
+		parts := strings.SplitN(line, "|", 6)
+		if len(parts) < 6 {
+			t.Fatalf("malformed line: %q", line)
+		}
+
+		key := strings.Join(parts[:5], "|") // v2|<year>|<month>|<day>|<hour>
+		gotByKey[key] = line
+		monthsSeen[parts[1]+"-"+parts[2]] = struct{}{}
+	}
+
+	if len(monthsSeen) != 3 {
+		t.Fatalf("expected 3 distinct year-month pairs across filled slots, got %d (%v)", len(monthsSeen), monthsSeen)
+	}
+
+	now := time.Now()
+	nowYear := now.Year()
+	nowMonth := int(now.Month())
+
+	regMonth := int(registry.CalendarMonthCurrentNumber.Load())
+	curSlot := int(registry.CurrentSlot.Load())
+	numSlots := len(registry.Slots)
+
+	monthLagFromNow := (nowMonth - regMonth + 12) % 12
+	nowTotalMonths := nowYear*12 + (nowMonth - 1)
+	regCurTotalMonths := nowTotalMonths - monthLagFromNow
+
+	ymFor := func(target *metrics.MonthActive) string {
+		for ix, ptr := range registry.Slots {
+			if ptr == target {
+				slotDelta := (curSlot - ix + numSlots) % numSlots
+				slotTotalMonths := regCurTotalMonths - slotDelta
+				year := slotTotalMonths / 12
+				month := (slotTotalMonths % 12) + 1
+
+				return fmt.Sprintf("%d|%d", year, month)
+			}
+		}
+
+		t.Fatal("target slot not found in registry.Slots")
+
+		return ""
+	}
+
+	ymA := ymFor(slotA)
+	ymB := ymFor(slotB)
+	ymC := ymFor(slotC)
+
+	want := map[string]string{
+		fmt.Sprintf("v2|%s|0|0", ymA):  fmt.Sprintf("v2|%s|0|0|1|ips=1.1.1.1:3|asn=|countries=RO:2|cities=|urls=|os=|browsers=", ymA),
+		fmt.Sprintf("v2|%s|5|12", ymA): fmt.Sprintf("v2|%s|5|12|1|ips=1.1.1.1:7,8.8.8.8:4|asn=|countries=US:5|cities=|urls=|os=|browsers=", ymA),
+		fmt.Sprintf("v2|%s|8|2", ymB):  fmt.Sprintf("v2|%s|8|2|4|ips=|asn=|countries=|cities=|urls=|os=|browsers=", ymB),
+		fmt.Sprintf("v2|%s|1|14", ymC): fmt.Sprintf("v2|%s|1|14|9|ips=9.9.9.9:6|asn=|countries=DE:3|cities=|urls=|os=|browsers=", ymC),
+	}
+
+	for k, wantLine := range want {
+		gotLine, ok := gotByKey[k]
+		if !ok {
+			t.Errorf("missing expected line for key %s; all lines:\n%s", k, buf.String())
+
+			continue
+		}
+
+		if gotLine != wantLine {
+			t.Errorf("line mismatch for %s:\n got: %s\nwant: %s", k, gotLine, wantLine)
+		}
+	}
+
+	imported, err := NewRegistryFromExport(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatalf("NewRegistryFromExport failed: %v", err)
+	}
+
+	var reExportBuf bytes.Buffer
+
+	require.NoError(t,
+		imported.Export("v2", &reExportBuf),
+	)
+
+	require.True(t,
+		haveSameLines(
+			reExportBuf.String(), buf.String(),
+		),
+	)
+}
+
+// haveSameLines checks if two multiline strings contain the exact same lines,
+// regardless of order. It treats them as multisets (duplicate lines must match).
+func haveSameLines(a, b string) bool {
+	// O(1) early exit: If the total byte length differs, they cannot contain
+	// the exact same multiset of lines.
+	if len(a) != len(b) {
+		return false
+	}
+
+	// We use a map to count occurrences.
+	// Note: This will allocate string keys for the map. See notes below for
+	// how to push this to true zero-allocation if needed.
+	counts := make(map[string]int)
+
+	// Walk string A and count lines
+	for {
+		line, rest, found := strings.Cut(a, "\n")
+		counts[line]++
+
+		if !found {
+			break
+		}
+
+		a = rest
+	}
+
+	// Walk string B, decrementing counts.
+	// If a line isn't in the map or count drops below 0, they don't match.
+	for {
+		line, rest, found := strings.Cut(b, "\n")
+		if counts[line] == 0 {
+			return false
+		}
+
+		counts[line]--
+
+		if !found {
+			break
+		}
+
+		b = rest
+	}
+
+	// Final verification: ensure all counts returned to exactly 0
+	for _, v := range counts {
+		if v != 0 {
+			return false
+		}
+	}
+
+	return true
+}

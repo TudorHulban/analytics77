@@ -1,10 +1,8 @@
 package sanalytics
 
-import "github.com/tudorhulban/analytics77/infra/datacenter"
-
 // ServiceAnalytics translates registry data to commercial info.
 type ServiceAnalytics struct {
-	datacenter *datacenter.DataCenter
+	// datacenter *datacenter.DataCenter
 }
 
 // registry is fed during add events.

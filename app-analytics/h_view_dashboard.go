@@ -90,11 +90,11 @@ func (*App) handlerPage(c fiber.Ctx) error {
 
 				Metrics: []fragments.Metric{
 					{
-						Name:  "Value A",
+						Name:  "Value A32",
 						Value: "15",
 					},
 					{
-						Name:  "Value B",
+						Name:  "Value B22",
 						Value: "3",
 					},
 				},
@@ -106,11 +106,11 @@ func (*App) handlerPage(c fiber.Ctx) error {
 
 				Metrics: []fragments.Metric{
 					{
-						Name:  "Value A",
+						Name:  "Value A54",
 						Value: "15",
 					},
 					{
-						Name:  "Value B",
+						Name:  "Value B34",
 						Value: "3",
 					},
 				},
@@ -122,11 +122,11 @@ func (*App) handlerPage(c fiber.Ctx) error {
 
 				Metrics: []fragments.Metric{
 					{
-						Name:  "Value A",
+						Name:  "Value A89",
 						Value: "15",
 					},
 					{
-						Name:  "Value B",
+						Name:  "Value B3",
 						Value: "3",
 					},
 				},
@@ -138,11 +138,11 @@ func (*App) handlerPage(c fiber.Ctx) error {
 
 				Metrics: []fragments.Metric{
 					{
-						Name:  "Value A",
+						Name:  "Value A90",
 						Value: "15",
 					},
 					{
-						Name:  "Value B",
+						Name:  "Value B89",
 						Value: "3",
 					},
 				},

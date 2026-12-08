@@ -9,9 +9,9 @@ import (
 )
 
 func TestPreviousMonthTotalRecords(t *testing.T) {
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
-	previousSlot := r.GetPreviousSlot()
+	previousSlot := registry.GetPreviousSlot()
 
 	// Populate some data
 	previousSlot[0][0].RecordsPerPeriod.Store(5)
@@ -19,7 +19,7 @@ func TestPreviousMonthTotalRecords(t *testing.T) {
 	previousSlot[10][5].RecordsPerPeriod.Store(12)
 	previousSlot[30][23].RecordsPerPeriod.Store(20)
 
-	got := r.PreviousMonthTotalRecords()
+	got := registry.PreviousMonthTotalRecords()
 
 	want := int32(5 + 3 + 12 + 20)
 
@@ -34,9 +34,9 @@ func TestPreviousMonthTotalRecords(t *testing.T) {
 }
 
 func TestPreviousMonthTotalRecordsForDay(t *testing.T) {
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
-	previousSlot := r.GetPreviousSlot()
+	previousSlot := registry.GetPreviousSlot()
 
 	// Populate some data
 	// day 12: hours 0, 3, 7 have data
@@ -44,7 +44,7 @@ func TestPreviousMonthTotalRecordsForDay(t *testing.T) {
 	previousSlot[12][3].RecordsPerPeriod.Store(8)
 	previousSlot[12][7].RecordsPerPeriod.Store(20)
 
-	got := r.PreviousMonthTotalRecordsForDay(12)
+	got := registry.PreviousMonthTotalRecordsForDay(12)
 
 	want := int32(5 + 8 + 20)
 
@@ -59,16 +59,16 @@ func TestPreviousMonthTotalRecordsForDay(t *testing.T) {
 }
 
 func TestCurrentMonthTotalRecords(t *testing.T) {
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
-	activeSlot := r.GetActiveSlot()
+	activeSlot := registry.GetActiveSlot()
 
 	// Populate some data
 	activeSlot[0][0].RecordsPerPeriod.Store(7)
 	activeSlot[5][12].RecordsPerPeriod.Store(13)
 	activeSlot[30][23].RecordsPerPeriod.Store(2)
 
-	got := r.CurrentMonthTotalRecords()
+	got := registry.CurrentMonthTotalRecords()
 
 	want := int32(7 + 13 + 2)
 
@@ -83,9 +83,9 @@ func TestCurrentMonthTotalRecords(t *testing.T) {
 }
 
 func TestCurrentMonthTotalRecordsForDay(t *testing.T) {
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
-	activeSlot := r.GetActiveSlot()
+	activeSlot := registry.GetActiveSlot()
 
 	// Populate some data for
 	// day 8: hours 2, 11, 20 have data
@@ -93,9 +93,9 @@ func TestCurrentMonthTotalRecordsForDay(t *testing.T) {
 	activeSlot[8][11].RecordsPerPeriod.Store(9)
 	activeSlot[8][20].RecordsPerPeriod.Store(16)
 
-	got := r.CurrentMonthTotalRecordsForDay(8)
+	got := registry.CurrentMonthTotalRecordsForDay(8)
 
-	require.Zero(t, r.CurrentMonthTotalRecordsForDay(7))
+	require.Zero(t, registry.CurrentMonthTotalRecordsForDay(7))
 
 	want := int32(4 + 9 + 16)
 
@@ -110,9 +110,9 @@ func TestCurrentMonthTotalRecordsForDay(t *testing.T) {
 }
 
 func TestPreviousMonthAggregateTopN(t *testing.T) {
-	r := NewRegistry(domain.January)
+	registry := NewRegistry(domain.January)
 
-	previousSlot := r.GetPreviousSlot()
+	previousSlot := registry.GetPreviousSlot()
 
 	// Bucket 1
 	previousSlot[0][0].RecordsPerPeriod.Store(1)
@@ -130,7 +130,7 @@ func TestPreviousMonthAggregateTopN(t *testing.T) {
 	previousSlot[30][23].TopCountries.Increment("RO", 1)
 	previousSlot[30][23].TopASN.Increment("AS1234", 9)
 
-	agg := r.PreviousMonthAggregateTopN()
+	agg := registry.PreviousMonthAggregateTopN()
 
 	// IPs
 	require.Equal(t,
@@ -151,25 +151,25 @@ func TestPreviousMonthAggregateTopN(t *testing.T) {
 }
 
 func TestCurrentMonthAggregateTopN(t *testing.T) {
-	r := NewRegistry(domain.January)
+	registry := NewRegistry(domain.January)
 
 	// Bucket 1
-	r.GetActiveSlot()[0][0].RecordsPerPeriod.Store(1)
-	r.GetActiveSlot()[0][0].TopIPs.Increment("1.1.1.1", 3)
-	r.GetActiveSlot()[0][0].TopCountries.Increment("RO", 2)
+	registry.GetActiveSlot()[0][0].RecordsPerPeriod.Store(1)
+	registry.GetActiveSlot()[0][0].TopIPs.Increment("1.1.1.1", 3)
+	registry.GetActiveSlot()[0][0].TopCountries.Increment("RO", 2)
 
 	// Bucket 2
-	r.GetActiveSlot()[5][12].RecordsPerPeriod.Store(1)
-	r.GetActiveSlot()[5][12].TopIPs.Increment("1.1.1.1", 7)
-	r.GetActiveSlot()[5][12].TopIPs.Increment("8.8.8.8", 4)
-	r.GetActiveSlot()[5][12].TopCountries.Increment("US", 5)
+	registry.GetActiveSlot()[5][12].RecordsPerPeriod.Store(1)
+	registry.GetActiveSlot()[5][12].TopIPs.Increment("1.1.1.1", 7)
+	registry.GetActiveSlot()[5][12].TopIPs.Increment("8.8.8.8", 4)
+	registry.GetActiveSlot()[5][12].TopCountries.Increment("US", 5)
 
 	// Bucket 3
-	r.GetActiveSlot()[30][23].RecordsPerPeriod.Store(1)
-	r.GetActiveSlot()[30][23].TopCountries.Increment("RO", 1)
-	r.GetActiveSlot()[30][23].TopASN.Increment("AS1234", 9)
+	registry.GetActiveSlot()[30][23].RecordsPerPeriod.Store(1)
+	registry.GetActiveSlot()[30][23].TopCountries.Increment("RO", 1)
+	registry.GetActiveSlot()[30][23].TopASN.Increment("AS1234", 9)
 
-	agg := r.CurrentMonthAggregateTopN()
+	agg := registry.CurrentMonthAggregateTopN()
 
 	fmt.Println(agg)
 
@@ -194,16 +194,16 @@ func TestCurrentMonthAggregateTopN(t *testing.T) {
 }
 
 func TestAggregateTopN_History(t *testing.T) {
-	r := NewRegistry(domain.January)
+	registry := NewRegistry(domain.January)
 
-	slot6, errHistory6 := r.GetHistorySlot(6)
+	slot6, errHistory6 := registry.GetHistorySlot(6)
 	require.Error(t, errHistory6)
 	require.Nil(t, slot6)
 
-	_, errHistory7 := r.GetHistorySlot(7)
+	_, errHistory7 := registry.GetHistorySlot(7)
 	require.Error(t, errHistory7)
 
-	slotPreviousMonth, errHistoryPreviousMonth := r.GetHistorySlot(FromPreviousMonth)
+	slotPreviousMonth, errHistoryPreviousMonth := registry.GetHistorySlot(FromPreviousMonth)
 	require.NoError(t, errHistoryPreviousMonth)
 
 	ip := "1.1.1.1"
@@ -212,7 +212,7 @@ func TestAggregateTopN_History(t *testing.T) {
 
 	// add to active slot to check history picks from right slots
 	// below should not be counted in history
-	activeSlot := r.GetActiveSlot()
+	activeSlot := registry.GetActiveSlot()
 	metric := activeSlot.GetMetric(1, 1)
 	metric.TopCountries.Names[0].Store(&countryRO)
 
@@ -220,7 +220,7 @@ func TestAggregateTopN_History(t *testing.T) {
 	slotPreviousMonth[1][5].TopIPs.Names[0].Store(&ip)
 	slotPreviousMonth[1][5].TopIPs.Values[0].Store(3)
 
-	slotThreeMonthsAgo, errHistory3 := r.GetHistorySlot(FromThreeMonthsAgo)
+	slotThreeMonthsAgo, errHistory3 := registry.GetHistorySlot(FromThreeMonthsAgo)
 	require.NoError(t, errHistory3)
 
 	slotThreeMonthsAgo[10][0].RecordsPerPeriod.Store(1)
@@ -230,7 +230,7 @@ func TestAggregateTopN_History(t *testing.T) {
 	slotThreeMonthsAgo[10][0].TopCountries.Values[0].Store(5)
 
 	// Month Last
-	slotLast, errHistoryLast := r.GetHistorySlot(FromLastHistoryMonth)
+	slotLast, errHistoryLast := registry.GetHistorySlot(FromLastHistoryMonth)
 	require.NoError(t, errHistoryLast)
 
 	asn := "AS1234"
@@ -241,7 +241,7 @@ func TestAggregateTopN_History(t *testing.T) {
 	slotLast[30][23].TopASN.Names[0].Store(&asn)
 	slotLast[30][23].TopASN.Values[0].Store(9)
 
-	agg := r.HistoryAggregateTopN()
+	agg := registry.HistoryAggregateTopN()
 
 	// IPs
 	require.Equal(t,

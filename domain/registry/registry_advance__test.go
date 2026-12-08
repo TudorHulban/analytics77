@@ -7,20 +7,20 @@ import (
 )
 
 func TestAdvanceAndHistoryShift(t *testing.T) {
-	r := NewRegistry(0)
+	registry := NewRegistry(0)
 
 	// Seed each slot with a unique record count so we can track them.
 	for ix := range 7 {
-		r.Slots[ix][0][0].RecordsPerPeriod.Store(uint32((ix + 1) * 100))
+		registry.Slots[ix][0][0].RecordsPerPeriod.Store(uint32((ix + 1) * 100))
 	}
 
-	oldCurrent := r.CurrentSlot.Load()
+	oldCurrent := registry.CurrentSlot.Load()
 
-	r.Advance()
+	registry.Advance()
 
-	newCurrent := r.CurrentSlot.Load()
+	newCurrent := registry.CurrentSlot.Load()
 
-	require.True(t, r.Slots[newCurrent].IsZero())
+	require.True(t, registry.Slots[newCurrent].IsZero())
 
 	// newCurrent must be oldCurrent+1 mod 7
 	require.Equal(t,
@@ -32,7 +32,7 @@ func TestAdvanceAndHistoryShift(t *testing.T) {
 	// new current slot must be zeroed
 	require.Equal(t,
 		uint32(0),
-		r.Slots[newCurrent][0][0].RecordsPerPeriod.Load(),
+		registry.Slots[newCurrent][0][0].RecordsPerPeriod.Load(),
 		"new current slot must be zeroed",
 	)
 
@@ -43,7 +43,7 @@ func TestAdvanceAndHistoryShift(t *testing.T) {
 		}
 
 		expected := uint32((ix + 1) * 100)
-		got := r.Slots[ix][0][0].RecordsPerPeriod.Load()
+		got := registry.Slots[ix][0][0].RecordsPerPeriod.Load()
 
 		require.Equal(t,
 			expected,
