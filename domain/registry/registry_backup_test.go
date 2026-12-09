@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tudorhulban/analytics77/domain/metrics"
 )
@@ -39,37 +40,55 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	if err := registry.Export("v2", &buf); err != nil {
-		t.Fatalf("Export failed: %v", err)
-	}
+	require.NoError(t,
+		registry.Export("v2", &buf),
+		"Export failed",
+	)
 
 	raw := strings.TrimSpace(buf.String())
-	if raw == "" {
-		t.Fatal("expected non-empty backup output")
-	}
+	require.NotEmpty(t,
+		raw,
+		"expected non-empty backup output",
+	)
 
 	lines := strings.Split(raw, "\n")
-	if len(lines) != 4 {
-		t.Fatalf("expected 4 bucket lines across 3 slots, got %d:\n%s", len(lines), buf.String())
-	}
+	require.Len(t,
+		lines,
+		4,
+
+		"expected 4 bucket lines across 3 slots, got %d:\n%s",
+		len(lines),
+		buf.String(),
+	)
 
 	gotByKey := make(map[string]string, len(lines))
 	monthsSeen := make(map[string]struct{})
 
 	for _, line := range lines {
 		parts := strings.SplitN(line, "|", 6)
-		if len(parts) < 6 {
-			t.Fatalf("malformed line: %q", line)
-		}
+
+		require.GreaterOrEqual(t,
+			len(parts),
+			6,
+
+			"malformed line: %q",
+			line,
+		)
 
 		key := strings.Join(parts[:5], "|") // v2|<year>|<month>|<day>|<hour>
 		gotByKey[key] = line
+
 		monthsSeen[parts[1]+"-"+parts[2]] = struct{}{}
 	}
 
-	if len(monthsSeen) != 3 {
-		t.Fatalf("expected 3 distinct year-month pairs across filled slots, got %d (%v)", len(monthsSeen), monthsSeen)
-	}
+	require.Len(t,
+		monthsSeen,
+		3,
+
+		"expected 3 distinct year-month pairs across filled slots, got %d (%v)",
+		len(monthsSeen),
+		monthsSeen,
+	)
 
 	now := time.Now()
 	nowYear := now.Year()
@@ -88,6 +107,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 			if ptr == target {
 				slotDelta := (curSlot - ix + numSlots) % numSlots
 				slotTotalMonths := regCurTotalMonths - slotDelta
+
 				year := slotTotalMonths / 12
 				month := (slotTotalMonths % 12) + 1
 
@@ -111,28 +131,39 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 		fmt.Sprintf("v2|%s|1|14", ymC): fmt.Sprintf("v2|%s|1|14|9|ips=9.9.9.9:6|asn=|countries=DE:3|cities=|urls=|os=|browsers=", ymC),
 	}
 
-	for k, wantLine := range want {
-		gotLine, ok := gotByKey[k]
-		if !ok {
-			t.Errorf("missing expected line for key %s; all lines:\n%s", k, buf.String())
+	for wantKey, wantLine := range want {
+		gotLine, exists := gotByKey[wantKey]
+		if !exists {
+			t.Errorf(
+				"missing expected line for key %s; all lines:\n%s",
+				wantKey,
+				buf.String(),
+			)
 
 			continue
 		}
 
-		if gotLine != wantLine {
-			t.Errorf("line mismatch for %s:\n got: %s\nwant: %s", k, gotLine, wantLine)
-		}
+		assert.Equal(t,
+			gotLine,
+			wantLine,
+
+			"line mismatch for %s:\n got: %s\nwant: %s",
+			wantKey,
+			gotLine,
+			wantLine,
+		)
 	}
 
-	imported, err := NewRegistryFromExport(bytes.NewReader(buf.Bytes()))
-	if err != nil {
-		t.Fatalf("NewRegistryFromExport failed: %v", err)
-	}
+	registryImported, errCrR := NewRegistryFromExport(bytes.NewReader(buf.Bytes()))
+	require.NoError(t,
+		errCrR,
+		"NewRegistryFromExport failed",
+	)
 
 	var reExportBuf bytes.Buffer
 
 	require.NoError(t,
-		imported.Export("v2", &reExportBuf),
+		registryImported.Export("v2", &reExportBuf),
 	)
 
 	require.True(t,
