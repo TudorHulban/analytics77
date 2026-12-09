@@ -12,6 +12,21 @@ import (
 	"github.com/tudorhulban/analytics77/domain/metrics"
 )
 
+const (
+	backupVersion = "v3"
+
+	link1 = "https://www.vola.ro/search_results?from=CITY:IAS&to=CITY:LCA&flex=1&funit=any&fdmin=5&fdmax=7&ad=2&cc=ECONOMY&cabin=0&checked=0"
+	link2 = "https://www.vola.ro/search_results?from=CITY:BUC&to=CITY:LCA&flex=1&funit=any&fdmin=5&fdmax=7&ad=2&cc=ECONOMY&cabin=0&checked=0"
+	link3 = "https://www.vola.ro/search_results?ids=1,2&x=3"
+)
+
+// fieldsLine joins fields the way Export does.
+func fieldsLine(fields ...string) string { return strings.Join(fields, fieldSep) }
+
+// entries joins ','-separated meta entries; urlEntries joins urls entries.
+func entries(items ...string) string    { return strings.Join(items, entrySep) }
+func urlEntries(items ...string) string { return strings.Join(items, urlEntrySep) }
+
 func TestRegistry_ExportAndImport(t *testing.T) {
 	registry := NewRegistry(0) // replace with your constructor or &Registry{...}
 
@@ -20,6 +35,9 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	slotA[0][0].RecordsPerPeriod.Store(1)
 	slotA[0][0].TopIPs.Increment("1.1.1.1", 3)
 	slotA[0][0].TopCountries.Increment("RO", 2)
+	slotA[0][0].TopURLs.Increment(link1, 1)
+	slotA[0][0].TopURLs.Increment(link2, 1)
+	slotA[0][0].TopURLs.Increment(link3, 1)
 
 	slotA[5][12].RecordsPerPeriod.Store(1)
 	slotA[5][12].TopIPs.Increment("1.1.1.1", 7)
@@ -41,7 +59,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	var buf bytes.Buffer
 
 	require.NoError(t,
-		registry.Export("v2", &buf),
+		registry.Export(backupVersion, &buf),
 		"Export failed",
 	)
 
@@ -124,11 +142,56 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	ymB := ymFor(slotB)
 	ymC := ymFor(slotC)
 
+	// ymX is "<year>|<month>".
+	key := func(ym string, day, hour string) string {
+		return backupVersion + fieldSep + ym + fieldSep + day + fieldSep + hour
+	}
+
 	want := map[string]string{
-		fmt.Sprintf("v2|%s|0|0", ymA):  fmt.Sprintf("v2|%s|0|0|1|ips=1.1.1.1:3|asn=|countries=RO:2|cities=|urls=|os=|browsers=", ymA),
-		fmt.Sprintf("v2|%s|5|12", ymA): fmt.Sprintf("v2|%s|5|12|1|ips=1.1.1.1:7,8.8.8.8:4|asn=|countries=US:5|cities=|urls=|os=|browsers=", ymA),
-		fmt.Sprintf("v2|%s|8|2", ymB):  fmt.Sprintf("v2|%s|8|2|4|ips=|asn=|countries=|cities=|urls=|os=|browsers=", ymB),
-		fmt.Sprintf("v2|%s|1|14", ymC): fmt.Sprintf("v2|%s|1|14|9|ips=9.9.9.9:6|asn=|countries=DE:3|cities=|urls=|os=|browsers=", ymC),
+		key(ymA, "0", "0"): key(ymA, "0", "0") + fieldsLine(
+			"",
+			"1",
+			"ips=1.1.1.1:3",
+			"asn=",
+			"countries=RO:2",
+			"cities=",
+			"urls="+urlEntries(link1+":1", link2+":1", link3+":1"),
+			"os=",
+			"browsers=",
+		),
+		key(ymA, "5", "12"): key(ymA, "5", "12") + fieldsLine(
+			"",
+			"1",
+			"ips="+entries("1.1.1.1:7", "8.8.8.8:4"),
+			"asn=",
+			"countries=US:5",
+			"cities=",
+			"urls=",
+			"os=",
+			"browsers=",
+		),
+		key(ymB, "8", "2"): key(ymB, "8", "2") + fieldsLine(
+			"",
+			"4",
+			"ips=",
+			"asn=",
+			"countries=",
+			"cities=",
+			"urls=",
+			"os=",
+			"browsers=",
+		),
+		key(ymC, "1", "14"): key(ymC, "1", "14") + fieldsLine(
+			"",
+			"9",
+			"ips=9.9.9.9:6",
+			"asn=",
+			"countries=DE:3",
+			"cities=",
+			"urls=",
+			"os=",
+			"browsers=",
+		),
 	}
 
 	for wantKey, wantLine := range want {
@@ -144,8 +207,8 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 		}
 
 		assert.Equal(t,
-			gotLine,
 			wantLine,
+			gotLine,
 
 			"line mismatch for %s:\n got: %s\nwant: %s",
 			wantKey,
@@ -154,7 +217,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 		)
 	}
 
-	registryImported, errCrR := NewRegistryFromExport(bytes.NewReader(buf.Bytes()))
+	registryImported, errCrR := NewRegistryFromExport(backupVersion, bytes.NewReader(buf.Bytes()))
 	require.NoError(t,
 		errCrR,
 		"NewRegistryFromExport failed",
@@ -163,7 +226,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	var reExportBuf bytes.Buffer
 
 	require.NoError(t,
-		registryImported.Export("v2", &reExportBuf),
+		registryImported.Export(backupVersion, &reExportBuf),
 	)
 
 	require.True(t,

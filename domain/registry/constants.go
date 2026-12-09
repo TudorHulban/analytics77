@@ -9,3 +9,14 @@ const (
 	slotFive  = 5
 	slotSix   = 6
 )
+
+const (
+	fieldSep    = "|"
+	entrySep    = ","
+	urlEntrySep = "\t"
+
+	reservedChars    = "|,\r\n"
+	reservedURLChars = "|\t\r\n"
+)
+
+const bucketFieldCount = 13

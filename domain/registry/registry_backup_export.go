@@ -12,97 +12,87 @@ import (
 	"github.com/tudorhulban/analytics77/domain/metrics"
 )
 
-// Export writes non-empty hourly buckets across active month slots
-// in pipe-separated format:
-// v2|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=...|os=...|browsers=...
+// Backup line layout (one line per non-empty hourly bucket):
+//
+//	v3|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=u1:1<TAB>u2:1|os=...|browsers=...
+//
+// Fields are separated by '|' and entries by ','.
+// The urls field is the one exception: its entries are separated by TAB, because commas are common in
+// URL query strings.
+//
+// Export rejects keys that contain the separators of their field (or CR/LF)
+// instead of writing a backup that cannot be imported. Keys may contain ':'
+// (the count is read after the last ':').
+//
+// day and hour are zero-based, matching the registry arrays.
+
+// Export writes non-empty hourly buckets across active month slots.
+// See the layout comment above for the line format.
 func (r *Registry) Export(version string, w io.Writer) error {
-	r.muAdvance.Lock() // or r.muAdvance.Lock() if muAdvance is a sync.Mutex
+	r.muAdvance.Lock()
 	defer r.muAdvance.Unlock()
 
 	bw := bufio.NewWriter(w)
 
-	now := time.Now()
-	nowYear := now.Year()
-	nowMonth := int(now.Month())
+	now := time.Now().UTC()
+	nowTotalMonths := now.Year()*12 + int(now.Month()) - 1
 
 	regMonth := int(r.CalendarMonthCurrentNumber.Load())
 	curSlot := int(r.CurrentSlot.Load())
+	numSlots := len(r.Slots)
 
-	monthLagFromNow := (nowMonth - regMonth + 12) % 12
-	nowTotalMonths := nowYear*12 + (nowMonth - 1)
+	monthLagFromNow := (int(now.Month()) - regMonth + 12) % 12
 	regCurTotalMonths := nowTotalMonths - monthLagFromNow
 
-	for slot := 0; slot < len(r.Slots); slot++ {
-		monthPtr := r.Slots[slot]
+	// Reused for every line: no per-bucket allocations.
+	buf := make([]byte, 0, 1024)
+
+	for slot, monthPtr := range r.Slots {
 		if monthPtr == nil {
 			continue
 		}
 
-		slotDelta := (curSlot - slot + len(r.Slots)) % len(r.Slots)
+		slotDelta := (curSlot - slot + numSlots) % numSlots
 		slotTotalMonths := regCurTotalMonths - slotDelta
 
 		year := slotTotalMonths / 12
-		month := (slotTotalMonths % 12) + 1
+		month := slotTotalMonths%12 + 1
 
-		for day := 0; day < len(*monthPtr); day++ {
-			for hour := 0; hour < len((*monthPtr)[day]); hour++ {
+		for day := range len(*monthPtr) {
+			for hour := range len((*monthPtr)[day]) {
 				bucket := &(*monthPtr)[day][hour]
-				records := bucket.RecordsPerPeriod.Load()
-
-				ips := formatMeta(
-					&bucket.TopIPs,
-					func(v string) string { return v },
-				)
-				asn := formatMeta(
-					&bucket.TopASN,
-					func(v string) string { return v },
-				)
-				countries := formatMeta(
-					&bucket.TopCountries,
-					func(v string) string { return v },
-				)
-				cities := formatMeta(
-					&bucket.TopCities,
-					func(v string) string { return v },
-				)
-				urls := formatMeta(
-					&bucket.TopURLs,
-					func(v string) string { return v },
-				)
-				osList := formatMeta(
-					&bucket.TopOperatingSystems,
-					func(v domain.OS) string { return strconv.FormatUint(uint64(v), 10) },
-				)
-				browsers := formatMeta(
-					&bucket.TopBrowsers,
-					func(v domain.Browser) string { return strconv.FormatUint(uint64(v), 10) },
-				)
-
-				if records == 0 && ips == "" && asn == "" && countries == "" &&
-					cities == "" && urls == "" && osList == "" && browsers == "" {
+				if bucket.IsZero() {
 					continue
 				}
 
-				_, errExport := fmt.Fprintf(
-					bw,
-					"%s|%d|%d|%d|%d|%d|ips=%s|asn=%s|countries=%s|cities=%s|urls=%s|os=%s|browsers=%s\n",
+				buf = append(buf[:0], []byte(version)...)
+				buf = appendIntField(buf, year)
+				buf = appendIntField(buf, month)
+				buf = appendIntField(buf, day)
+				buf = appendIntField(buf, hour)
 
-					version,
-					year,
-					month,
-					day,
-					hour,
-					records,
-					ips,
-					asn,
-					countries,
-					cities,
-					urls,
-					osList,
-					browsers,
-				)
-				if errExport != nil {
-					return errExport
+				buf = append(buf, fieldSep...)
+				buf = strconv.AppendUint(buf, uint64(bucket.RecordsPerPeriod.Load()), 10)
+
+				var errMeta error
+
+				buf, errMeta = appendBucketMeta(buf, bucket)
+				if errMeta != nil {
+					return fmt.Errorf(
+						"export %04d-%02d day %d hour %d: %w",
+
+						year,
+						month,
+						day,
+						hour,
+						errMeta,
+					)
+				}
+
+				buf = append(buf, '\n')
+
+				if _, errWrite := bw.Write(buf); errWrite != nil {
+					return errWrite
 				}
 			}
 		}
@@ -111,12 +101,16 @@ func (r *Registry) Export(version string, w io.Writer) error {
 	return bw.Flush()
 }
 
-func formatMeta[T comparable](m *metrics.MetaActive[T], stringify func(T) string) string {
-	if m == nil || m.IsZero() {
-		return ""
-	}
+// appendMetaField appends "|name=key:count<sep>key:count...".
+//
+// Empty-string and zero-value keys are valid and exported; slots that were
+// never filled have a nil name pointer and are skipped.
+func appendMetaField[T comparable](dst []byte, name, sep string, m *metrics.MetaActive[T], appendKey func([]byte, T) ([]byte, error)) ([]byte, error) {
+	dst = append(dst, fieldSep...)
+	dst = append(dst, name...)
+	dst = append(dst, '=')
 
-	var parts []string
+	first := true
 
 	for ix := range m.Names {
 		namePtr := m.Names[ix].Load()
@@ -124,16 +118,87 @@ func formatMeta[T comparable](m *metrics.MetaActive[T], stringify func(T) string
 			continue
 		}
 
-		val := m.Values[ix].Load()
-		if val == 0 && *namePtr == *new(T) {
-			continue
+		if !first {
+			dst = append(dst, sep...)
 		}
 
-		parts = append(
-			parts,
-			fmt.Sprintf("%s:%d", stringify(*namePtr), val),
-		)
+		first = false
+
+		var err error
+
+		if dst, err = appendKey(dst, *namePtr); err != nil {
+			return dst, fmt.Errorf("field %s: %w", name, err)
+		}
+
+		dst = append(dst, ':')
+		dst = strconv.AppendUint(dst, uint64(m.Values[ix].Load()), 10)
 	}
 
-	return strings.Join(parts, ",")
+	return dst, nil
+}
+
+func appendCheckedKey(dst []byte, s, reserved string) ([]byte, error) {
+	if strings.ContainsAny(s, reserved) {
+		return dst, fmt.Errorf("%w: %q", ErrReservedChar, s)
+	}
+
+	return append(dst, s...), nil
+}
+
+func appendStringKey(dst []byte, s string) ([]byte, error) {
+	return appendCheckedKey(dst, s, reservedChars)
+}
+
+func appendURLKey(dst []byte, s string) ([]byte, error) {
+	return appendCheckedKey(dst, s, reservedURLChars)
+}
+
+type unsignedEnum interface {
+	~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uint
+}
+
+func appendEnumKey[T unsignedEnum](dst []byte, v T) ([]byte, error) {
+	return strconv.AppendUint(dst, uint64(v), 10), nil
+}
+
+func appendBucketMeta(dst []byte, b *metrics.MetricActive) ([]byte, error) {
+	var err error
+
+	if dst, err = appendMetaField(dst, "ips", entrySep, &b.TopIPs, appendStringKey); err != nil {
+		return dst, err
+	}
+
+	if dst, err = appendMetaField(dst, "asn", entrySep, &b.TopASN, appendStringKey); err != nil {
+		return dst, err
+	}
+
+	if dst, err = appendMetaField(dst, "countries", entrySep, &b.TopCountries, appendStringKey); err != nil {
+		return dst, err
+	}
+
+	if dst, err = appendMetaField(dst, "cities", entrySep, &b.TopCities, appendStringKey); err != nil {
+		return dst, err
+	}
+
+	if dst, err = appendMetaField(dst, "urls", urlEntrySep, &b.TopURLs, appendURLKey); err != nil {
+		return dst, err
+	}
+
+	if dst, err = appendMetaField(dst, "os", entrySep, &b.TopOperatingSystems, appendEnumKey[domain.OS]); err != nil {
+		return dst, err
+	}
+
+	return appendMetaField(
+		dst,
+		"browsers",
+		entrySep,
+		&b.TopBrowsers,
+		appendEnumKey[domain.Browser],
+	)
+}
+
+func appendIntField(dst []byte, v int) []byte {
+	dst = append(dst, fieldSep...)
+
+	return strconv.AppendInt(dst, int64(v), 10)
 }

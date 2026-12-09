@@ -36,95 +36,62 @@ func (b parsedBucket) totalMonths() int {
 	return b.year*12 + (b.month - 1)
 }
 
-// NewRegistryFromExport builds and populates a Registry from a pipe-separated backup stream.
-func NewRegistryFromExport(r io.Reader) (*Registry, error) {
-	scanner := bufio.NewScanner(r)
-	// Raise buffer limit in case a single hourly bucket has many top entries.
-	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
-
-	var buckets []parsedBucket
-
-	maxTotalMonths := 0
-	maxMonth := 0
-	hasMonth := false
-	lineNum := 0
-
-	for scanner.Scan() {
-		lineNum++
-
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" {
-			continue
-		}
-
-		b, err := parsePipeBucketLine(line, lineNum)
-		if err != nil {
-			return nil, err
-		}
-
-		tm := b.totalMonths()
-		if !hasMonth || tm > maxTotalMonths {
-			maxTotalMonths = tm
-			maxMonth = b.month
-			hasMonth = true
-		}
-
-		buckets = append(buckets, b)
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("scan pipe backup: %w", err)
-	}
-
-	reg := NewRegistry(0) // or &Registry{}
-	if !hasMonth {
-		return reg, nil
-	}
-
-	numSlots := len(reg.Slots)
-	curSlot := int(reg.CurrentSlot.Load())
-	reg.CalendarMonthCurrentNumber.Store(int32(maxMonth))
-
-	for _, b := range buckets {
-		delta := maxTotalMonths - b.totalMonths()
-		if delta < 0 || delta >= numSlots {
-			// Skip or ignore entries outside the active 7-month window.
-			continue
-		}
-
-		slotIdx := (curSlot - delta + numSlots) % numSlots
-
-		monthPtr := reg.Slots[slotIdx]
-		if monthPtr == nil {
-			monthPtr = new(metrics.MonthActive)
-			reg.Slots[slotIdx] = monthPtr
-		}
-
-		bucket := &(*monthPtr)[b.day][b.hour]
-		bucket.RecordsPerPeriod.Store(b.records)
-
-		applyMetaEntries(&bucket.TopIPs, b.ips)
-		applyMetaEntries(&bucket.TopASN, b.asn)
-		applyMetaEntries(&bucket.TopCountries, b.countries)
-		applyMetaEntries(&bucket.TopCities, b.cities)
-		applyMetaEntries(&bucket.TopURLs, b.urls)
-		applyMetaEntries(&bucket.TopOperatingSystems, b.osList)
-		applyMetaEntries(&bucket.TopBrowsers, b.browsers)
-	}
-
-	return reg, nil
+func parseString(s string) (string, error) {
+	return s, nil
 }
 
-func parsePipeBucketLine(line string, lineNum int) (parsedBucket, error) {
-	// v2|<year>|<month>|<day>|<hour>|<records>|ips=...|asn=...|countries=...|cities=...|urls=...|os=...|browsers=...
-	fields := strings.Split(line, "|")
-	if len(fields) != 13 {
-		return parsedBucket{}, fmt.Errorf("line %d: expected 13 pipe-separated fields, got %d", lineNum, len(fields))
+// parseMetaField parses "prefix=key:count<sep>key:count...".
+// The count is taken after the LAST ':' so keys may contain ':'.
+// An empty key (":5") is valid; an empty entry is not.
+func parseMetaField[T any](raw string, prefix, sep string, parseVal func(string) (T, error)) ([]metaEntry[T], error) {
+	if len(raw) <= len(prefix) || raw[:len(prefix)] != prefix || raw[len(prefix)] != '=' {
+		return nil, fmt.Errorf("expected prefix %q, got %q", prefix+"=", raw)
 	}
 
-	version := fields[0]
-	if version != "v2" {
-		return parsedBucket{}, fmt.Errorf("line %d: unsupported version %q", lineNum, version)
+	rest := raw[len(prefix)+1:]
+	if rest == "" {
+		return nil, nil
+	}
+
+	out := make([]metaEntry[T], 0, strings.Count(rest, sep)+1)
+
+	for more := true; more; {
+		var item string
+
+		item, rest, more = strings.Cut(rest, sep)
+
+		colonIdx := strings.LastIndexByte(item, ':')
+		if colonIdx < 0 {
+			return nil, fmt.Errorf("invalid %s entry %q", prefix, item)
+		}
+
+		count64, err := strconv.ParseUint(item[colonIdx+1:], 10, 32)
+		if err != nil {
+			return nil, fmt.Errorf("invalid count in %s entry %q: %w", prefix, item, err)
+		}
+
+		val, err := parseVal(item[:colonIdx])
+		if err != nil {
+			return nil, fmt.Errorf("invalid value in %s entry %q: %w", prefix, item, err)
+		}
+
+		out = append(out, metaEntry[T]{
+			name:  val,
+			count: uint32(count64),
+		})
+	}
+
+	return out, nil
+}
+
+func parseBucketLine(version, line string, lineNum int) (parsedBucket, error) {
+	fields := strings.Split(line, fieldSep)
+	if len(fields) != bucketFieldCount {
+		return parsedBucket{}, fmt.Errorf("line %d: expected %d pipe-separated fields, got %d", lineNum, bucketFieldCount, len(fields))
+	}
+
+	if fields[0] != version {
+		return parsedBucket{}, fmt.Errorf("line %d: unsupported version %q", lineNum, fields[0])
 	}
 
 	year, err := strconv.Atoi(fields[1])
@@ -152,99 +119,123 @@ func parsePipeBucketLine(line string, lineNum int) (parsedBucket, error) {
 		return parsedBucket{}, fmt.Errorf("line %d: invalid records count %q: %w", lineNum, fields[5], err)
 	}
 
-	ips, err := parseMetaField(fields[6], "ips", func(s string) (string, error) { return s, nil })
-	if err != nil {
+	b := parsedBucket{
+		year:    year,
+		month:   month,
+		day:     day,
+		hour:    hour,
+		records: uint32(records64),
+	}
+
+	if b.ips, err = parseMetaField(fields[6], "ips", entrySep, parseString); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	asn, err := parseMetaField(fields[7], "asn", func(s string) (string, error) { return s, nil })
-	if err != nil {
+	if b.asn, err = parseMetaField(fields[7], "asn", entrySep, parseString); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	countries, err := parseMetaField(fields[8], "countries", func(s string) (string, error) { return s, nil })
-	if err != nil {
+	if b.countries, err = parseMetaField(fields[8], "countries", entrySep, parseString); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	cities, err := parseMetaField(fields[9], "cities", func(s string) (string, error) { return s, nil })
-	if err != nil {
+	if b.cities, err = parseMetaField(fields[9], "cities", entrySep, parseString); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	urls, err := parseMetaField(fields[10], "urls", func(s string) (string, error) { return s, nil })
-	if err != nil {
+	if b.urls, err = parseMetaField(fields[10], "urls", urlEntrySep, parseString); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	osList, err := parseMetaField(fields[11], "os", parseOS)
-	if err != nil {
+	if b.osList, err = parseMetaField(fields[11], "os", entrySep, parseOS); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	browsers, err := parseMetaField(fields[12], "browsers", parseBrowser)
-	if err != nil {
+	if b.browsers, err = parseMetaField(fields[12], "browsers", entrySep, parseBrowser); err != nil {
 		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	return parsedBucket{
-			year:      year,
-			month:     month,
-			day:       day,
-			hour:      hour,
-			records:   uint32(records64),
-			ips:       ips,
-			asn:       asn,
-			countries: countries,
-			cities:    cities,
-			urls:      urls,
-			osList:    osList,
-			browsers:  browsers,
-		},
-		nil
+	return b, nil
 }
 
-func parseMetaField[T any](raw string, prefix string, parseVal func(string) (T, error)) ([]metaEntry[T], error) {
-	wantPrefix := prefix + "="
-	if !strings.HasPrefix(raw, wantPrefix) {
-		return nil, fmt.Errorf("expected prefix %q, got %q", wantPrefix, raw)
-	}
+// NewRegistryFromExport builds and populates a Registry from a backup stream
+// written by Export. See the layout comment in registry_backup_export.go.
+func NewRegistryFromExport(version string, r io.Reader) (*Registry, error) {
+	scanner := bufio.NewScanner(r)
+	// Raise buffer limit in case a single hourly bucket has many top entries.
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 
-	rest := strings.TrimPrefix(raw, wantPrefix)
-	if rest == "" {
-		return nil, nil
-	}
+	var buckets []parsedBucket
 
-	items := strings.Split(rest, ",")
-	out := make([]metaEntry[T], 0, len(items))
+	maxTotalMonths := 0
+	maxMonth := 0
+	hasMonth := false
+	lineNum := 0
 
-	for _, item := range items {
-		// Split from the right on ':' so values containing ':' (if any) stay intact.
-		colonIdx := strings.LastIndexByte(item, ':')
-		if colonIdx <= 0 {
-			return nil, fmt.Errorf("invalid %s entry %q", prefix, item)
+	for scanner.Scan() {
+		lineNum++
+
+		line := scanner.Text() // scanner already strips "\n" and "\r\n"
+		if line == "" {
+			continue
 		}
 
-		nameStr := item[:colonIdx]
-		countStr := item[colonIdx+1:]
-
-		count64, err := strconv.ParseUint(countStr, 10, 32)
+		b, err := parseBucketLine(version, line, lineNum)
 		if err != nil {
-			return nil, fmt.Errorf("invalid count in %s entry %q: %w", prefix, item, err)
+			return nil, err
 		}
 
-		val, err := parseVal(nameStr)
-		if err != nil {
-			return nil, fmt.Errorf("invalid value in %s entry %q: %w", prefix, item, err)
+		tm := b.totalMonths()
+		if !hasMonth || tm > maxTotalMonths {
+			maxTotalMonths = tm
+			maxMonth = b.month
+			hasMonth = true
 		}
 
-		out = append(out, metaEntry[T]{
-			name:  val,
-			count: uint32(count64),
-		})
+		buckets = append(buckets, b)
 	}
 
-	return out, nil
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("scan backup: %w", err)
+	}
+
+	reg := NewRegistry(0)
+	if !hasMonth {
+		return reg, nil
+	}
+
+	numSlots := len(reg.Slots)
+	curSlot := int(reg.CurrentSlot.Load())
+	reg.CalendarMonthCurrentNumber.Store(int32(maxMonth))
+
+	for _, b := range buckets {
+		delta := maxTotalMonths - b.totalMonths()
+		if delta < 0 || delta >= numSlots {
+			// Outside the active window.
+			continue
+		}
+
+		slotIdx := (curSlot - delta + numSlots) % numSlots
+
+		monthPtr := reg.Slots[slotIdx]
+		if monthPtr == nil {
+			monthPtr = new(metrics.MonthActive)
+			reg.Slots[slotIdx] = monthPtr
+		}
+
+		bucket := &(*monthPtr)[b.day][b.hour]
+		bucket.RecordsPerPeriod.Store(b.records)
+
+		applyMetaEntries(&bucket.TopIPs, b.ips)
+		applyMetaEntries(&bucket.TopASN, b.asn)
+		applyMetaEntries(&bucket.TopCountries, b.countries)
+		applyMetaEntries(&bucket.TopCities, b.cities)
+		applyMetaEntries(&bucket.TopURLs, b.urls)
+		applyMetaEntries(&bucket.TopOperatingSystems, b.osList)
+		applyMetaEntries(&bucket.TopBrowsers, b.browsers)
+	}
+
+	return reg, nil
 }
 
 func applyMetaEntries[T comparable](m *metrics.MetaActive[T], entries []metaEntry[T]) {
