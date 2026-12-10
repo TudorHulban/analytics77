@@ -45,7 +45,13 @@ func parseString(s string) (string, error) {
 // An empty key (":5") is valid; an empty entry is not.
 func parseMetaField[T any](raw string, prefix, sep string, parseVal func(string) (T, error)) ([]metaEntry[T], error) {
 	if len(raw) <= len(prefix) || raw[:len(prefix)] != prefix || raw[len(prefix)] != '=' {
-		return nil, fmt.Errorf("expected prefix %q, got %q", prefix+"=", raw)
+		return nil,
+			fmt.Errorf(
+				"expected prefix %q, got %q",
+
+				prefix+"=",
+				raw,
+			)
 	}
 
 	rest := raw[len(prefix)+1:]
@@ -62,23 +68,35 @@ func parseMetaField[T any](raw string, prefix, sep string, parseVal func(string)
 
 		colonIdx := strings.LastIndexByte(item, ':')
 		if colonIdx < 0 {
-			return nil, fmt.Errorf("invalid %s entry %q", prefix, item)
+			return nil,
+				fmt.Errorf("invalid %s entry %q", prefix, item)
 		}
 
 		count64, err := strconv.ParseUint(item[colonIdx+1:], 10, 32)
 		if err != nil {
-			return nil, fmt.Errorf("invalid count in %s entry %q: %w", prefix, item, err)
+			return nil,
+				fmt.Errorf("invalid count in %s entry %q: %w", prefix, item, err)
 		}
 
 		val, err := parseVal(item[:colonIdx])
 		if err != nil {
-			return nil, fmt.Errorf("invalid value in %s entry %q: %w", prefix, item, err)
+			return nil,
+				fmt.Errorf(
+					"invalid value in %s entry %q: %w",
+
+					prefix,
+					item,
+					err,
+				)
 		}
 
-		out = append(out, metaEntry[T]{
-			name:  val,
-			count: uint32(count64),
-		})
+		out = append(
+			out,
+			metaEntry[T]{
+				name:  val,
+				count: uint32(count64),
+			},
+		)
 	}
 
 	return out, nil

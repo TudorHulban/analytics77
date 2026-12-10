@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tudorhulban/analytics77/domain/metrics"
+	"github.com/tudorhulban/hxhelpers"
 )
 
 const (
@@ -21,11 +22,18 @@ const (
 )
 
 // fieldsLine joins fields the way Export does.
-func fieldsLine(fields ...string) string { return strings.Join(fields, fieldSep) }
+func fieldsLine(fields ...string) string {
+	return strings.Join(fields, fieldSep)
+}
 
 // entries joins ','-separated meta entries; urlEntries joins urls entries.
-func entries(items ...string) string    { return strings.Join(items, entrySep) }
-func urlEntries(items ...string) string { return strings.Join(items, urlEntrySep) }
+func entries(items ...string) string {
+	return strings.Join(items, entrySep)
+}
+
+func urlEntries(items ...string) string {
+	return strings.Join(items, urlEntrySep)
+}
 
 func TestRegistry_ExportAndImport(t *testing.T) {
 	registry := NewRegistry(0) // replace with your constructor or &Registry{...}
@@ -230,61 +238,8 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	)
 
 	require.True(t,
-		haveSameLines(
+		hxhelpers.HaveSameLines(
 			reExportBuf.String(), buf.String(),
 		),
 	)
-}
-
-// haveSameLines checks if two multiline strings contain the exact same lines,
-// regardless of order. It treats them as multisets (duplicate lines must match).
-func haveSameLines(a, b string) bool {
-	// O(1) early exit: If the total byte length differs, they cannot contain
-	// the exact same multiset of lines.
-	if len(a) != len(b) {
-		return false
-	}
-
-	// We use a map to count occurrences.
-	// Note: This will allocate string keys for the map. See notes below for
-	// how to push this to true zero-allocation if needed.
-	counts := make(map[string]int)
-
-	// Walk string A and count lines
-	for {
-		line, rest, found := strings.Cut(a, "\n")
-		counts[line]++
-
-		if !found {
-			break
-		}
-
-		a = rest
-	}
-
-	// Walk string B, decrementing counts.
-	// If a line isn't in the map or count drops below 0, they don't match.
-	for {
-		line, rest, found := strings.Cut(b, "\n")
-		if counts[line] == 0 {
-			return false
-		}
-
-		counts[line]--
-
-		if !found {
-			break
-		}
-
-		b = rest
-	}
-
-	// Final verification: ensure all counts returned to exactly 0
-	for _, v := range counts {
-		if v != 0 {
-			return false
-		}
-	}
-
-	return true
 }
