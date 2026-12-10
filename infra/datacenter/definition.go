@@ -7,14 +7,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/hxerrors"
 )
 
 type DCSite struct {
-	Data *analytics.Registry
+	Data *registry.Registry
 	Site site.Site
 }
 
@@ -78,7 +78,7 @@ func (dc *DataCenter) AddSite(item site.Site) error {
 	if _, exists := dc.data[item.Name]; !exists {
 		dc.data[item.Name] = &DCSite{
 			Site: item,
-			Data: analytics.NewRegistry(
+			Data: registry.NewRegistry(
 				int8(dc.defaultTimeNow().UTC().Month()), //nolint:gosec
 			),
 		}

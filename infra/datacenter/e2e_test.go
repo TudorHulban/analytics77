@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/shared"
@@ -34,8 +34,8 @@ func TestDataCenter(t *testing.T) {
 		SiteKey: string(site1Test.Name),
 
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 
 		TimestampUTC: nowUTC.Unix(),
 		IsPrivateIP:  true,
@@ -104,11 +104,11 @@ func TestDataCenter(t *testing.T) {
 
 	aggregates1 := dcSite1.Data.CurrentMonthAggregateTopN()
 	require.EqualValues(t,
-		analytics.Brave,
+		domain.Brave,
 		*aggregates1.Browsers.Names[0].Load(),
 
 		"browser want:%s got:%s",
-		analytics.Brave,
+		domain.Brave,
 		aggregates1.Browsers.Names[0].Load(),
 	)
 
@@ -145,8 +145,8 @@ func TestDataCenter(t *testing.T) {
 		SiteKey: string(site2Test.Name),
 
 		IP:              "1.1.1.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Android,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Android,
 
 		TimestampUTC: nowUTC.Unix(),
 		IsPrivateIP:  true,
@@ -156,8 +156,8 @@ func TestDataCenter(t *testing.T) {
 		SiteKey: string(site2Test.Name),
 
 		IP:              "1.1.1.1",
-		Browser:         analytics.Chrome,
-		OperatingSystem: analytics.Android,
+		Browser:         domain.Chrome,
+		OperatingSystem: domain.Android,
 
 		TimestampUTC: nowUTC.Unix(),
 		IsPrivateIP:  true,

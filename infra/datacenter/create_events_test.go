@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/calendar"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
@@ -209,8 +209,8 @@ func TestAddEvents_AcrossBoundaries(t *testing.T) {
 				req := shared.ParamsAddEvent{
 					SiteKey:         string(siteTest.Name),
 					IP:              "127.0.0.1",
-					Browser:         analytics.Brave,
-					OperatingSystem: analytics.Linux,
+					Browser:         domain.Brave,
+					OperatingSystem: domain.Linux,
 
 					TimestampUTC: tc.producedAtUTC.Unix(),
 					IsPrivateIP:  true,

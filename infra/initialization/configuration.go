@@ -18,7 +18,10 @@ type Configuration struct {
 	PortRPC  string
 	PortHTTP string
 
-	NameLogfile string
+	PathLogFile string
+	PathStorage string
+
+	DefaultIANALocation string
 
 	Sites []*site.Site
 }
@@ -52,16 +55,25 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 			)
 	}
 
-	nameLogfile, couldCastNameLogfile := server["logfile"].(string)
+	nameLogfile, couldCastNameLogfile := server[cmd.PathLogFile].(string)
 	if !couldCastNameLogfile {
 		return nil,
 			fmt.Errorf(
 				"invalid name log file as %v",
-				server["logfile"],
+				server[cmd.PathLogFile],
 			)
 	}
 
-	initialization, exists := rawConfig["initialization"].(map[string]any)
+	pathStorage, couldCastPathStorage := server[cmd.PathStorage].(string)
+	if !couldCastPathStorage {
+		return nil,
+			fmt.Errorf(
+				"invalid name path storage as %v",
+				server[cmd.PathStorage],
+			)
+	}
+
+	initialization, exists := rawConfig[cmd.SectionInitialization].(map[string]any)
 	if !exists {
 		return nil,
 			errors.New(
@@ -69,9 +81,25 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 			)
 	}
 
+	defaults, exists := initialization["defaults"].(map[string]any)
+	if !exists {
+		return nil,
+			errors.New("invalid or missing defaults section")
+	}
+
+	defaultIANALocation, couldCastIANALocation := defaults[cmd.DefaultIANALocation].(string)
+	if !couldCastIANALocation {
+		return nil,
+			fmt.Errorf(
+				"invalid IANA Location as %v",
+				server[cmd.DefaultIANALocation],
+			)
+	}
+
 	rawSites, exists := initialization["sites"].([]any)
 	if !exists {
-		return nil, errors.New("invalid or missing sites configuration")
+		return nil,
+			errors.New("invalid or missing sites configuration")
 	}
 
 	var sites []*site.Site
@@ -79,7 +107,8 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 	for _, rawSite := range rawSites {
 		siteMap, ok := rawSite.(map[string]any)
 		if !ok {
-			return nil, errors.New("invalid site entry format")
+			return nil,
+				errors.New("invalid site entry format")
 		}
 
 		// fmt.Println(siteMap)
@@ -93,9 +122,13 @@ func NewConfiguration(rawConfig map[string]any) (*Configuration, error) {
 	}
 
 	return &Configuration{
-			PortRPC:     strconv.Itoa(int(portRPC)),
-			PortHTTP:    strconv.Itoa(int(portHTTP)),
-			NameLogfile: nameLogfile,
+			PortRPC:  strconv.Itoa(int(portRPC)),
+			PortHTTP: strconv.Itoa(int(portHTTP)),
+
+			PathStorage: pathStorage,
+			PathLogFile: nameLogfile,
+
+			DefaultIANALocation: defaultIANALocation,
 
 			Sites: sites,
 		},
@@ -114,7 +147,7 @@ func (c *Configuration) String() string {
 	sb.WriteString("Configuration {\n")
 	fmt.Fprintf(&sb, "  portRPC: %s\n", c.PortRPC)
 	fmt.Fprintf(&sb, "  portHTTP: %s\n", c.PortHTTP)
-	fmt.Fprintf(&sb, "  nameLogfile: %s\n", c.NameLogfile)
+	fmt.Fprintf(&sb, "  nameLogfile: %s\n", c.PathLogFile)
 
 	sb.WriteString("  sites: [\n")
 

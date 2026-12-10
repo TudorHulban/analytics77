@@ -68,8 +68,8 @@ func (*App) handlerPage(c fiber.Ctx) error {
 		CSSID: "metricsContainer",
 		Cards: []fragments.MetricCard{
 			{
-				Title:        "Card 1",
-				FAwesomeIcon: "fa-globe",
+				Title:        "Top IPs",
+				FAwesomeIcon: "fa-network-wired",
 				CSSID:        _CSSIDCard01,
 
 				Metrics: []fragments.Metric{
@@ -84,8 +84,88 @@ func (*App) handlerPage(c fiber.Ctx) error {
 				},
 			},
 			{
-				Title:        "Card 2",
+				Title:        "Top ASN",
+				FAwesomeIcon: "fa-cloud",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: []fragments.Metric{
+					{
+						Name:  "Value A32",
+						Value: "15",
+					},
+					{
+						Name:  "Value B22",
+						Value: "3",
+					},
+				},
+			},
+			{
+				Title:        "Top Countries",
+				FAwesomeIcon: "fa-globe",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: []fragments.Metric{
+					{
+						Name:  "Value A54",
+						Value: "15",
+					},
+					{
+						Name:  "Value B34",
+						Value: "3",
+					},
+				},
+			},
+			{
+				Title:        "Top Cities",
 				FAwesomeIcon: "fa-city",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: []fragments.Metric{
+					{
+						Name:  "Value A89",
+						Value: "15",
+					},
+					{
+						Name:  "Value B3",
+						Value: "3",
+					},
+				},
+			},
+			{
+				Title:        "Top URLs",
+				FAwesomeIcon: "fa-link",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: []fragments.Metric{
+					{
+						Name:  "Value A90",
+						Value: "15",
+					},
+					{
+						Name:  "Value B89",
+						Value: "3",
+					},
+				},
+			},
+			{
+				Title:        "Top OSs",
+				FAwesomeIcon: "fa-laptop",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: []fragments.Metric{
+					{
+						Name:  "Value A",
+						Value: "15",
+					},
+					{
+						Name:  "Value B",
+						Value: "3",
+					},
+				},
+			},
+			{
+				Title:        "Top Browsers",
+				FAwesomeIcon: "fa-chrome",
 				CSSID:        _CSSIDCard02,
 
 				Metrics: []fragments.Metric{

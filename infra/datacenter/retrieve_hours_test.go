@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 
@@ -39,8 +39,8 @@ func TestCurrentDayHoursWithData(t *testing.T) {
 		SiteKey: string(site1Test.Name),
 
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 
 		TimestampUTC: testTime.UTC().Unix(),
 		IsPrivateIP:  true,
@@ -84,8 +84,8 @@ func TestCurrentDayHoursWithData(t *testing.T) {
 		SiteKey: string(site1Test.Name),
 
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 
 		TimestampUTC: oneHourBefore.Unix(),
 		IsPrivateIP:  true,

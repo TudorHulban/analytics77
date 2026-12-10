@@ -68,11 +68,11 @@ func (*App) wsToday(c *ws.Client, message *ws.WSMessage) {
 
 					Metrics: []fragments.Metric{
 						{
-							Name:  "Value 1",
+							Name:  "Value 11",
 							Value: randomNumberString(1, 4),
 						},
 						{
-							Name:  "Value 2",
+							Name:  "Value 21",
 							Value: randomNumberString(1, 4),
 						},
 					},
@@ -86,11 +86,11 @@ func (*App) wsToday(c *ws.Client, message *ws.WSMessage) {
 
 					Metrics: []fragments.Metric{
 						{
-							Name:  "Value A",
+							Name:  "Value A111",
 							Value: randomNumberString(1, 4),
 						},
 						{
-							Name:  "Value B",
+							Name:  "Value B111",
 							Value: randomNumberString(1, 3),
 						},
 					},
