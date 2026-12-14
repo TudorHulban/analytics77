@@ -8,6 +8,10 @@ import (
 
 type MonthsBack uint8
 
+func DecrementMonth(oldValue int8) int8 {
+	return (oldValue+10)%12 + 1
+}
+
 const (
 	FromPreviousMonth    MonthsBack = 0 //nolint:revive
 	FromTwoMonthsAgo     MonthsBack = 1
