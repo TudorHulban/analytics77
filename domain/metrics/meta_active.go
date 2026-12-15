@@ -1,8 +1,6 @@
 package metrics
 
 import (
-	"fmt"
-	"strings"
 	"sync/atomic"
 
 	"github.com/tudorhulban/analytics77/domain"
@@ -179,30 +177,6 @@ func (m *MetaActive[T]) DeepCopyInto(dst *MetaActive[T]) {
 // If occupied is 0, we trust that Names and Values are also empty.
 func (m *MetaActive[T]) IsZero() bool {
 	return m.occupied.Load() == 0
-}
-
-func (m *MetaActive[T]) String() string {
-	var b strings.Builder
-
-	mask := m.occupied.Load()
-
-	for ix := range 7 {
-		if (mask & (1 << ix)) == 0 {
-			continue
-		}
-
-		if ptr := m.Names[ix].Load(); ptr != nil {
-			fmt.Fprintf(
-				&b,
-				"%v:%d\n",
-
-				*ptr,
-				m.Values[ix].Load(),
-			)
-		}
-	}
-
-	return b.String()
 }
 
 func (m *MetaActive[T]) Count(forKey T) uint32 {

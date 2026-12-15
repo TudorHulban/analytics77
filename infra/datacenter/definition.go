@@ -23,15 +23,17 @@ type DataCenter struct {
 	data map[site.SiteName]*DCSite
 
 	// used in case of automatic site creation.
-	defaultTimeNow      func() time.Time
-	defaultIANALocation string
+	defaultTimeNow       func() time.Time
+	defaultIANALocation  string
+	DefaultSiteToPresent site.SiteName // TODO: add user option
 
 	mu sync.RWMutex
 }
 
 type ParamsNewDataCenter struct {
-	DefaultIANALocation string
-	DefaultTimeNow      func() time.Time
+	DefaultIANALocation  string
+	DefaultSiteToPresent string
+	DefaultTimeNow       func() time.Time
 
 	Sites []site.Site
 }
@@ -47,11 +49,20 @@ func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
 		}
 	}
 
+	var defaultSite site.SiteName
+
+	if len(params.DefaultSiteToPresent) > 0 {
+		defaultSite = site.SiteName(params.DefaultSiteToPresent)
+	} else if len(params.Sites) > 0 {
+		defaultSite = params.Sites[0].Name
+	}
+
 	result := DataCenter{
 		data: map[site.SiteName]*DCSite{},
 
-		defaultIANALocation: params.DefaultIANALocation,
-		defaultTimeNow:      params.DefaultTimeNow,
+		defaultIANALocation:  params.DefaultIANALocation,
+		defaultTimeNow:       params.DefaultTimeNow,
+		DefaultSiteToPresent: defaultSite,
 	}
 
 	for _, item := range params.Sites {
@@ -73,6 +84,10 @@ func (dc *DataCenter) AddSite(item site.Site) error {
 			InputName:  "site",
 			Caller:     "AddSite",
 		}
+	}
+
+	if len(dc.DefaultSiteToPresent) == 0 {
+		dc.DefaultSiteToPresent = item.Name
 	}
 
 	if _, exists := dc.data[item.Name]; !exists {

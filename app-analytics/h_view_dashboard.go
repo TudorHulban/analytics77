@@ -1,6 +1,7 @@
 package appanalytics
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/TudorHulban/hxgo/components/inputs"
@@ -10,7 +11,7 @@ import (
 	"github.com/tudorhulban/analytics77/templates/layouts"
 )
 
-func (*App) handlerPage(c fiber.Ctx) error {
+func (a *App) handlerPage(c fiber.Ctx) error {
 	now := time.Now()
 
 	c.Set("Content-Type", "text/html")
@@ -64,6 +65,21 @@ func (*App) handlerPage(c fiber.Ctx) error {
 		},
 	}
 
+	defaultSiteRegistry, exists := a.datacenter.GetRegistry(a.datacenter.DefaultSiteToPresent)
+	if !exists {
+		// TODO: do nothing for now.
+		fmt.Println(exists)
+	}
+
+	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(
+		a.datacenter.DefaultSiteToPresent,
+		uint8(defaultSiteRegistry.CalendarMonthCurrentNumber.Load()), //nolint:gosec
+	)
+	if errRetrieveTopN != nil {
+		// TODO: handle error.
+		fmt.Println(errRetrieveTopN)
+	}
+
 	h := fragments.MetricsContainer{
 		CSSID: "metricsContainer",
 		Cards: []fragments.MetricCard{
@@ -72,112 +88,126 @@ func (*App) handlerPage(c fiber.Ctx) error {
 				FAwesomeIcon: "fa-network-wired",
 				CSSID:        _CSSIDCard01,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value 1",
-						Value: "55",
-					},
-					{
-						Name:  "Value 2",
-						Value: "35",
-					},
-				},
+				Metrics: topN.IPs.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value 1",
+				// 		Value: "55",
+				// 	},
+				// 	{
+				// 		Name:  "Value 2",
+				// 		Value: "35",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top ASN",
 				FAwesomeIcon: "fa-cloud",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A32",
-						Value: "15",
-					},
-					{
-						Name:  "Value B22",
-						Value: "3",
-					},
-				},
+				Metrics: topN.ASN.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A32",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B22",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top Countries",
 				FAwesomeIcon: "fa-globe",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A54",
-						Value: "15",
-					},
-					{
-						Name:  "Value B34",
-						Value: "3",
-					},
-				},
+				Metrics: topN.Countries.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A54",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B34",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top Cities",
 				FAwesomeIcon: "fa-city",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A89",
-						Value: "15",
-					},
-					{
-						Name:  "Value B3",
-						Value: "3",
-					},
-				},
+				Metrics: topN.Cities.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A89",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B3",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top URLs",
 				FAwesomeIcon: "fa-link",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A90",
-						Value: "15",
-					},
-					{
-						Name:  "Value B89",
-						Value: "3",
-					},
-				},
+				Metrics: topN.URL.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A90",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B89",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top OSs",
 				FAwesomeIcon: "fa-laptop",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A",
-						Value: "15",
-					},
-					{
-						Name:  "Value B",
-						Value: "3",
-					},
-				},
+				Metrics: topN.OS.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 			{
 				Title:        "Top Browsers",
 				FAwesomeIcon: "fa-chrome",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: []fragments.Metric{
-					{
-						Name:  "Value A",
-						Value: "15",
-					},
-					{
-						Name:  "Value B",
-						Value: "3",
-					},
-				},
+				Metrics: topN.Browsers.AsMetrics(),
+
+				// Metrics: []fragments.Metric{
+				// 	{
+				// 		Name:  "Value A",
+				// 		Value: "15",
+				// 	},
+				// 	{
+				// 		Name:  "Value B",
+				// 		Value: "3",
+				// 	},
+				// },
 			},
 		},
 	}

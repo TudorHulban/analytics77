@@ -5,6 +5,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
+	"github.com/tudorhulban/analytics77/services/sanalytics"
 	"github.com/tudorhulban/analytics77/services/slogging"
 )
 
@@ -13,7 +14,8 @@ type App struct {
 	transportWS   *ws.ServerWS
 	transportTCP  *transporttcp.TransportTCP
 
-	serviceLogging *slogging.ServiceLogging
+	serviceLogging   *slogging.ServiceLogging
+	serviceAnalytics *sanalytics.ServiceAnalytics
 
 	fnFreeResources func()
 

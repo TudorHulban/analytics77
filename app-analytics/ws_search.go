@@ -5,6 +5,7 @@ import (
 
 	"github.com/TudorHulban/hxgo/dsl"
 	"github.com/TudorHulban/hxgo/helpers/ws"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/analytics77/templates/fragments"
 )
 
@@ -66,7 +67,7 @@ func (*App) wsToday(c *ws.Client, message *ws.WSMessage) {
 				fragments.MetricCard{
 					CSSID: _CSSIDCard01,
 
-					Metrics: []fragments.Metric{
+					Metrics: []metrics.Metric{
 						{
 							Name:  "Value 11",
 							Value: randomNumberString(1, 4),
@@ -84,7 +85,7 @@ func (*App) wsToday(c *ws.Client, message *ws.WSMessage) {
 				fragments.MetricCard{
 					CSSID: _CSSIDCard02,
 
-					Metrics: []fragments.Metric{
+					Metrics: []metrics.Metric{
 						{
 							Name:  "Value A111",
 							Value: randomNumberString(1, 4),
