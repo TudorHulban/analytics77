@@ -6,6 +6,7 @@ import (
 	"github.com/tudorhulban/analytics77/infra/datacenter"
 	"github.com/tudorhulban/hxerrors"
 	"github.com/tudorhulban/hxhelpers"
+	"github.com/tudorhulban/hxhelpers/piers"
 )
 
 // ServiceAnalytics translates registry data to commercial info.
@@ -17,11 +18,13 @@ type PiersNewServiceAnalytics struct {
 	Datacenter *datacenter.DataCenter
 }
 
-func NewServiceAnalytics(piers *PiersNewServiceAnalytics) (*ServiceAnalytics, error) {
-	// TODO: add piers validation
+func NewServiceAnalytics(dependencies *PiersNewServiceAnalytics) (*ServiceAnalytics, error) {
+	if errValidation := piers.ValidateDependencies(dependencies); errValidation != nil {
+		return nil, errValidation
+	}
 
 	return &ServiceAnalytics{
-			datacenter: piers.Datacenter,
+			datacenter: dependencies.Datacenter,
 		},
 		nil
 }
@@ -75,7 +78,8 @@ func (s *ServiceAnalytics) TopNForMonth(forSite site.SiteName, forCalendaristicM
 	case 1:
 		return siteRegistry.PreviousMonthAggregateTopN(),
 			nil
-	}
 
-	return nil, nil
+	default:
+		return siteRegistry.HistoryAggregateTopNForMonth(registry.MonthsBack(monthsBack))
+	}
 }

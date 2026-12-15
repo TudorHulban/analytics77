@@ -7,9 +7,9 @@ import (
 )
 
 func (r *Registry) ComputeMonthsBack(forCalendaristicMonth uint8) (uint8, error) {
-	calendarMonth := int8(r.CalendarMonthCurrentNumber.Load())
+	calendarMonth := int8(r.CalendarMonthCurrentNumber.Load()) //nolint:gosec
 
-	if forCalendaristicMonth == uint8(calendarMonth) {
+	if forCalendaristicMonth == uint8(calendarMonth) { //nolint:gosec
 		return 0, nil
 	}
 
@@ -17,15 +17,15 @@ func (r *Registry) ComputeMonthsBack(forCalendaristicMonth uint8) (uint8, error)
 
 	var result uint8
 
-	if forCalendaristicMonth > uint8(calendarMonth) {
+	if forCalendaristicMonth > uint8(calendarMonth) { //nolint:gosec
 		for registryCurrentSlot > 0 {
 			registryCurrentSlot--
 
-			calendarMonth = DecrementMonth(int8(calendarMonth))
+			calendarMonth = DecrementMonth(calendarMonth)
 
 			result++
 
-			if forCalendaristicMonth == uint8(calendarMonth) {
+			if forCalendaristicMonth == uint8(calendarMonth) { //nolint:gosec
 				return result, nil
 			}
 		}
@@ -34,7 +34,7 @@ func (r *Registry) ComputeMonthsBack(forCalendaristicMonth uint8) (uint8, error)
 	return 0,
 		hxerrors.ErrEntryNotFound{
 			Key: fmt.Sprintf(
-				"registry does not contain data for month %v",
+				"registry does not contain slot for month %v",
 				forCalendaristicMonth,
 			),
 		}

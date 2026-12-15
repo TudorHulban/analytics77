@@ -48,8 +48,8 @@ func NewRegistry(inMonth int8) *Registry {
 	result := Registry{}
 	result.CalendarMonthCurrentNumber.Store(month)
 
-	for i := range result.Slots {
-		result.Slots[i] = &metrics.MonthActive{}
+	for ix := range result.Slots {
+		result.Slots[ix] = &metrics.MonthActive{}
 	}
 
 	return &result

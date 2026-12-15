@@ -83,6 +83,19 @@ func TestPreviousHourAcrossAprilToMay(t *testing.T) {
 	require.True(t, exists)
 	require.NotNil(t, siteRegistry)
 
+	monthsBackDecember, errMonthsBackDecember := siteRegistry.ComputeMonthsBack(12)
+	require.Error(t, errMonthsBackDecember)
+	require.Zero(t, monthsBackDecember)
+
+	// results due to the fact that the registry did not advance and current slot is zero.
+	monthsBackApril, errMonthsBackApril := siteRegistry.ComputeMonthsBack(uint8(may1.Month()) - 1)
+	require.Error(t, errMonthsBackApril)
+	require.Zero(t, monthsBackApril)
+
+	monthsBackMay, errMonthsBackMay := siteRegistry.ComputeMonthsBack(uint8(may1.Month()))
+	require.NoError(t, errMonthsBackMay)
+	require.Zero(t, monthsBackMay)
+
 	require.False(t,
 		siteRegistry.GetActiveSlot().IsZero(),
 		"active slot should be valid",
@@ -96,10 +109,17 @@ func TestPreviousHourAcrossAprilToMay(t *testing.T) {
 
 	siteRegistry.Advance() // move April in history as month 0.
 
+	monthsBackAfterAdvance, errMonthsBackAfterAdvance := siteRegistry.ComputeMonthsBack(uint8(may1.Month()) - 1)
+	require.Error(t, errMonthsBackAfterAdvance)
+	require.Zero(t, monthsBackAfterAdvance)
+
 	var bufAfter strings.Builder
 
 	siteRegistry.Snapshot(&bufAfter)
-	t.Log("registry after advance:\n", bufAfter.String())
+	t.Log(
+		"registry after advance:\n",
+		bufAfter.String(),
+	)
 
 	// Query April 30 aggregated data.
 	aggApril30, errHistory := siteRegistry.HistoryAggregateTopNForDay(
@@ -164,14 +184,16 @@ func TestRolloverAcrossDecemberToJanuary(t *testing.T) {
 
 	// Send January event while registry is in December (12).
 	// Expected: rollover to January (1) and record the Jan 1 event.
-	errBatch = dc.AddEvents(&shared.ParamsAddEvent{
-		SiteKey:         siteName,
-		IP:              "127.0.0.2",
-		Browser:         domain.Brave,
-		OperatingSystem: domain.Linux,
-		IsPrivateIP:     true,
-		TimestampUTC:    jan1.Unix(),
-	})
+	errBatch = dc.AddEvents(
+		&shared.ParamsAddEvent{
+			SiteKey:         siteName,
+			IP:              "127.0.0.2",
+			Browser:         domain.Brave,
+			OperatingSystem: domain.Linux,
+			IsPrivateIP:     true,
+			TimestampUTC:    jan1.Unix(),
+		},
+	)
 	require.Empty(t, errBatch)
 
 	siteRegistry, exists := dc.GetRegistry(site.SiteName(siteName))
