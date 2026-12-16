@@ -39,6 +39,7 @@ func NewServiceAnalytics(dependencies *PiersNewServiceAnalytics) (*ServiceAnalyt
 // top OSs
 // top browsers
 
+// TODO: add possibility of passing the registry so it is not fetched twice.
 func (s *ServiceAnalytics) TopNForMonth(forSite site.SiteName, forCalendaristicMonth uint8) (*registry.AggregatedTopN, error) {
 	if len(forSite) == 0 {
 		return nil,
