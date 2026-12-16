@@ -67,8 +67,24 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 
 	defaultSiteRegistry, exists := a.datacenter.GetRegistry(a.datacenter.DefaultSiteToPresent)
 	if !exists {
-		// TODO: do nothing for now.
-		fmt.Println(exists)
+		p := layouts.Page{
+			Title:       "Dashboard",
+			Description: "page description",
+			Language:    _PageLanguageEnglish,
+
+			Body: []dsl.Node{
+				layouts.LayoutMobile(
+					dsl.Div(
+						dsl.AttrClass("page active"),
+						dsl.AttrID("analytics-page"),
+
+						top.Build(),
+					),
+				),
+			},
+		}
+
+		return c.Send(dsl.RenderFast(p.Build()))
 	}
 
 	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(

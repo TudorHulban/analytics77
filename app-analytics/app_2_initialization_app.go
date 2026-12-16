@@ -15,6 +15,7 @@ import (
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
+	"github.com/tudorhulban/analytics77/services/sanalytics"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/slogging"
 	"github.com/tudorhulban/analytics77/services/sstorage"
@@ -84,7 +85,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrServiceStorage != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create service storage: %s\n",
+			"error InitializeApp - create service storage: %s\n",
 			errCrServiceStorage.Error(),
 		)
 
@@ -102,7 +103,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrServiceGeo != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create service storage: %s\n",
+			"error InitializeApp - create service storage: %s\n",
 			errCrServiceGeo.Error(),
 		)
 
@@ -121,7 +122,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errListener != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create listener: %s\n",
+			"error InitializeApp - create listener: %s\n",
 			errListener.Error(),
 		)
 
@@ -134,7 +135,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrServiceLogging != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create servce logging: %s\n",
+			"error InitializeApp - create servce logging: %s\n",
 			errCrServiceLogging.Error(),
 		)
 
@@ -151,8 +152,25 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrDatacenter != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create datacenter: %s\n",
+			"error InitializeApp - create datacenter: %s\n",
 			errCrDatacenter.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForPersistenceIssues,
+		)
+	}
+
+	serviceAnalytics, errCrServiceAnalytics := sanalytics.NewServiceAnalytics(
+		&sanalytics.PiersNewServiceAnalytics{
+			Datacenter: dataCenter,
+		},
+	)
+	if errCrServiceAnalytics != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create service analytics: %s\n",
+			errCrServiceAnalytics.Error(),
 		)
 
 		piers.FuncExit(
@@ -171,7 +189,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrTransport != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create transport TCP: %s\n",
+			"error InitializeApp - create transport TCP: %s\n",
 			errCrTransport.Error(),
 		)
 
@@ -207,17 +225,24 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			return fiber.ErrUpgradeRequired
 		},
 	)
-	transportHTTP.Get("/ws", websocket.New(transportWS.HandleWebSocket))
+	transportHTTP.Get(
+		"/ws",
+		websocket.New(transportWS.HandleWebSocket),
+	)
 
-	transportHTTP.Get("/public/*", static.New(params.PathFilesPublic))
+	transportHTTP.Get(
+		"/public/*",
+		static.New(params.PathFilesPublic),
+	)
 
 	return &App{
 		transportHTTP: transportHTTP,
 		transportWS:   transportWS,
 		transportTCP:  transportTCP,
 
-		serviceLogging:  serviceLogging,
-		fnFreeResources: fnCloseLogging,
+		serviceLogging:   serviceLogging,
+		serviceAnalytics: serviceAnalytics,
+		fnFreeResources:  fnCloseLogging,
 
 		datacenter: dataCenter,
 
