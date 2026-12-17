@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"net/url"
 	"strings"
 
 	"github.com/tudorhulban/analytics77/domain"
@@ -15,12 +14,11 @@ import (
 )
 
 type Request struct {
-	Header map[string][]string
-	URL    *url.URL
+	Header map[string][]string // used in understanding the user agent.
+	// URL    *url.URL
 
-	RemoteAddr string
-	Host       string
-	Method     string
+	ToRemoteAddr string
+	ToHost       string
 
 	TimestampUTC int64
 }
@@ -33,9 +31,9 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			)
 	}
 
-	host, _, errHost := net.SplitHostPort(req.RemoteAddr)
+	host, _, errHost := net.SplitHostPort(req.ToRemoteAddr)
 	if errHost != nil {
-		host = req.RemoteAddr
+		host = req.ToRemoteAddr
 	}
 
 	ip, errParseIP := netip.ParseAddr(host)
@@ -43,6 +41,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 		return nil,
 			fmt.Errorf(
 				"parsing IP: %s: %w",
+
 				ip,
 				errParseIP,
 			)
@@ -58,6 +57,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			return nil,
 				fmt.Errorf(
 					"geo call for IP: %s: %w",
+
 					ip,
 					errGeo,
 				)
@@ -101,10 +101,10 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 
 	return &ParamsAddEvent{
 			SiteKey: hxhelpers.Ternary(
-				len(req.Host) == 0,
+				len(req.ToHost) == 0,
 
 				host,
-				req.Host,
+				req.ToHost,
 			),
 			Country: geoInfo.Location.CountryCode,
 			City:    geoInfo.Location.City,

@@ -19,7 +19,7 @@ func (h HourDay) IsValid() bool {
 }
 
 type ParamsAddEvent struct {
-	SiteKey         string // TODO: is this sitename?
+	SiteKey         string // sitename
 	Country         string
 	City            string
 	IP              string

@@ -201,7 +201,7 @@ func (dc *DataCenter) RecordEvents(events shared.Requests, geo *sgeo.ServiceGeo)
 	validEvents := make([]*shared.ParamsAddEvent, 0, len(events))
 
 	for ix, event := range events {
-		param, errTransformation := event.AsParamsAddEvent(geo)
+		params, errTransformation := event.AsParamsAddEvent(geo)
 		if errTransformation != nil {
 			errorsTransformation = append(
 				errorsTransformation,
@@ -215,7 +215,7 @@ func (dc *DataCenter) RecordEvents(events shared.Requests, geo *sgeo.ServiceGeo)
 			continue
 		}
 
-		validEvents = append(validEvents, param)
+		validEvents = append(validEvents, params)
 	}
 
 	if len(validEvents) == 0 {

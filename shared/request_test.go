@@ -17,11 +17,10 @@ import (
 
 func ForwardAnalytics(r *http.Request, encoder *gob.Encoder) error {
 	flat := Request{
-		RemoteAddr: r.RemoteAddr,
-		Host:       r.Host,
-		Method:     r.Method,
-		URL:        r.URL,
-		Header:     r.Header,
+		ToRemoteAddr: r.RemoteAddr,
+		ToHost:       r.Host,
+
+		Header: r.Header,
 	}
 
 	// This streams the raw binary directly across the TCP socket
@@ -63,7 +62,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "1. No Error - Request timestamp is zero.",
 			request: Request{
-				RemoteAddr: "127.0.0.1:8080",
+				ToRemoteAddr: "127.0.0.1:8080",
 			},
 
 			wantError: false,
@@ -72,7 +71,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 			name:        "2. Error - ServiceGeo is nil",
 			errContains: "AsParamsAddEvent - passed ServiceGeo is nil",
 			request: Request{
-				RemoteAddr: "127.0.0.1:8080",
+				ToRemoteAddr: "127.0.0.1:8080",
 			},
 
 			skipServiceGeo: true,
@@ -80,15 +79,15 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		},
 		{
 			name:    "3. Error - Invalid IP Address",
-			request: Request{RemoteAddr: "not-an-ip-address"},
+			request: Request{ToRemoteAddr: "not-an-ip-address"},
 
 			wantError: true, // Should fail at netip.ParseAddr
 		},
 		{
 			name: "4. Happy Path - Chrome User Agent and Valid Parse",
 			request: Request{
-				RemoteAddr:   "82.77.237.37:53",
-				Host:         "some-site.eu",
+				ToRemoteAddr: "82.77.237.37:53",
+				ToHost:       "some-site.eu",
 				Header:       map[string][]string{"User-Agent": {"Mozilla/5.0 Chrome/120.0.0.0"}},
 				TimestampUTC: 1717500000,
 			},
@@ -122,8 +121,8 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "5. Happy Path - Safari User Agent Fallback (No Chrome)",
 			request: Request{
-				RemoteAddr: "82.77.237.38",
-				Header:     map[string][]string{"User-Agent": {"Mozilla/5.0 Safari/605.1.15"}},
+				ToRemoteAddr: "82.77.237.38",
+				Header:       map[string][]string{"User-Agent": {"Mozilla/5.0 Safari/605.1.15"}},
 			},
 
 			wantError: false,
@@ -142,8 +141,8 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "6. Happy Path - Unknown Browser Default",
 			request: Request{
-				RemoteAddr: "127.0.0.1",
-				Header:     map[string][]string{"User-Agent": {"Curl/7.81.0"}},
+				ToRemoteAddr: "127.0.0.1",
+				Header:       map[string][]string{"User-Agent": {"Curl/7.81.0"}},
 			},
 
 			wantError: false,

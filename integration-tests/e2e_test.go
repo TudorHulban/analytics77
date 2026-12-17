@@ -3,7 +3,6 @@ package integrationtests
 import (
 	"encoding/gob"
 	"net"
-	"net/url"
 	"os"
 	"testing"
 	"time"
@@ -50,8 +49,6 @@ func TestAnalytics_E2E(t *testing.T) {
 	require.NoError(t, errCrServiceGeo)
 	require.NotNil(t, serviceGeo)
 
-	dummyURL, _ := url.Parse("https://example.com/analytics")
-
 	tests := []struct {
 		description   string
 		inputRequests shared.Requests
@@ -63,12 +60,10 @@ func TestAnalytics_E2E(t *testing.T) {
 			description: "1. Send single request",
 			inputRequests: shared.Requests{
 				{
-					RemoteAddr: "82.77.237.37",
-					Host:       "example.com",
-					Method:     "POST",
-					URL:        dummyURL,
-					Header:     map[string][]string{"Content-Type": {"application/json"}},
+					ToRemoteAddr: "82.77.237.37",
+					ToHost:       "example.com",
 
+					Header:       map[string][]string{"Content-Type": {"application/json"}},
 					TimestampUTC: localTime.Unix(),
 				},
 			},
@@ -79,18 +74,14 @@ func TestAnalytics_E2E(t *testing.T) {
 			description: "2. Send multiple requests in one batch",
 			inputRequests: shared.Requests{
 				{
-					RemoteAddr: "82.77.237.38",
-					Host:       "api.com",
-					Method:     "GET",
-					URL:        dummyURL,
+					ToRemoteAddr: "82.77.237.38",
+					ToHost:       "api.com",
 
 					TimestampUTC: localTime.Unix(),
 				},
 				{
-					RemoteAddr: "82.77.237.39",
-					Host:       "metrics.com",
-					Method:     "PUT",
-					URL:        dummyURL,
+					ToRemoteAddr: "82.77.237.39",
+					ToHost:       "metrics.com",
 
 					TimestampUTC: localTime.Unix(),
 				},
@@ -139,7 +130,7 @@ func TestAnalytics_E2E(t *testing.T) {
 
 				connClient, errListener := net.Dial( //nolint:noctx
 					"tcp",
-					transportTCP.GetListeningAddress(),
+					transportTCP.ListeningAddress(),
 				)
 				require.NoError(t, errListener)
 				require.NotZero(t, connClient)

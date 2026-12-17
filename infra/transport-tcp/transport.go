@@ -16,6 +16,8 @@ import (
 	"github.com/tudorhulban/hxhelpers/piers"
 )
 
+// TransportTCP provides a socket for messages.
+// Messages are decoded and passed to the datacenter.
 type TransportTCP struct {
 	listener net.Listener
 
@@ -56,7 +58,7 @@ func NewTransportTCP(l net.Listener, dependencies *PiersNewTransportTCP) (*Trans
 		nil
 }
 
-func (s *TransportTCP) GetListeningAddress() string {
+func (s *TransportTCP) ListeningAddress() string {
 	return s.listener.Addr().String()
 }
 
