@@ -11,14 +11,14 @@ func NewRequest(withHost, withIP string) shared.Request {
 	return shared.Request{
 		// Fallback address (with dummy port so net.SplitHostPort does not fail)
 		ToRemoteAddr: withIP + ":12345",
-		ToHost:       withHost,
+		FromHost:     withHost,
 
 		Header: map[string][]string{
 			"X-Forwarded-For": {withIP},
 			"X-Real-IP":       {withIP},
 		},
 
-		TimestampUTC: time.Now().Unix(),
+		AtTimestampUTC: time.Now().Unix(),
 	}
 }
 

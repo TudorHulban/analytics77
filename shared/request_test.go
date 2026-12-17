@@ -18,7 +18,7 @@ import (
 func ForwardAnalytics(r *http.Request, encoder *gob.Encoder) error {
 	flat := Request{
 		ToRemoteAddr: r.RemoteAddr,
-		ToHost:       r.Host,
+		FromHost:     r.Host,
 
 		Header: r.Header,
 	}
@@ -86,10 +86,10 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "4. Happy Path - Chrome User Agent and Valid Parse",
 			request: Request{
-				ToRemoteAddr: "82.77.237.37:53",
-				ToHost:       "some-site.eu",
-				Header:       map[string][]string{"User-Agent": {"Mozilla/5.0 Chrome/120.0.0.0"}},
-				TimestampUTC: 1717500000,
+				ToRemoteAddr:   "82.77.237.37:53",
+				FromHost:       "some-site.eu",
+				Header:         map[string][]string{"User-Agent": {"Mozilla/5.0 Chrome/120.0.0.0"}},
+				AtTimestampUTC: 1717500000,
 			},
 
 			wantError: false,

@@ -61,10 +61,10 @@ func TestAnalytics_E2E(t *testing.T) {
 			inputRequests: shared.Requests{
 				{
 					ToRemoteAddr: "82.77.237.37",
-					ToHost:       "example.com",
+					FromHost:     "example.com",
 
-					Header:       map[string][]string{"Content-Type": {"application/json"}},
-					TimestampUTC: localTime.Unix(),
+					Header:         map[string][]string{"Content-Type": {"application/json"}},
+					AtTimestampUTC: localTime.Unix(),
 				},
 			},
 			expectedRecordCount: 1,
@@ -75,15 +75,15 @@ func TestAnalytics_E2E(t *testing.T) {
 			inputRequests: shared.Requests{
 				{
 					ToRemoteAddr: "82.77.237.38",
-					ToHost:       "api.com",
+					FromHost:     "api.com",
 
-					TimestampUTC: localTime.Unix(),
+					AtTimestampUTC: localTime.Unix(),
 				},
 				{
 					ToRemoteAddr: "82.77.237.39",
-					ToHost:       "metrics.com",
+					FromHost:     "metrics.com",
 
-					TimestampUTC: localTime.Unix(),
+					AtTimestampUTC: localTime.Unix(),
 				},
 			},
 			expectedRecordCount: 2,

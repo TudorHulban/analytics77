@@ -15,12 +15,11 @@ import (
 
 type Request struct {
 	Header map[string][]string // used in understanding the user agent.
-	// URL    *url.URL
 
 	ToRemoteAddr string
-	ToHost       string
+	FromHost     string
 
-	TimestampUTC int64
+	AtTimestampUTC int64
 }
 
 func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, error) {
@@ -101,10 +100,10 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 
 	return &ParamsAddEvent{
 			SiteKey: hxhelpers.Ternary(
-				len(req.ToHost) == 0,
+				len(req.FromHost) == 0,
 
 				host,
-				req.ToHost,
+				req.FromHost,
 			),
 			Country: geoInfo.Location.CountryCode,
 			City:    geoInfo.Location.City,
@@ -113,7 +112,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			Browser: browser,
 
 			ASNOrganization: geoInfo.ASN.Organization,
-			TimestampUTC:    req.TimestampUTC,
+			TimestampUTC:    req.AtTimestampUTC,
 			IsPrivateIP:     geoInfo.IsPrivate,
 		},
 		nil

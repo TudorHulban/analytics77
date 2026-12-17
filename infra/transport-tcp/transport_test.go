@@ -59,10 +59,10 @@ func TestTransport_TCP(t *testing.T) {
 			inputRequests: shared.Requests{
 				{
 					ToRemoteAddr: "10.0.0.1",
-					ToHost:       "example.com",
+					FromHost:     "example.com",
 
-					Header:       map[string][]string{"Content-Type": {"application/json"}},
-					TimestampUTC: time.Now().Unix(),
+					Header:         map[string][]string{"Content-Type": {"application/json"}},
+					AtTimestampUTC: time.Now().Unix(),
 				},
 			},
 
@@ -75,15 +75,15 @@ func TestTransport_TCP(t *testing.T) {
 			inputRequests: shared.Requests{
 				{
 					ToRemoteAddr: "10.0.0.2",
-					ToHost:       "api.com",
+					FromHost:     "api.com",
 
-					TimestampUTC: time.Now().Unix(),
+					AtTimestampUTC: time.Now().Unix(),
 				},
 				{
 					ToRemoteAddr: "10.0.0.3",
-					ToHost:       "metrics.com",
+					FromHost:     "metrics.com",
 
-					TimestampUTC: time.Now().Unix(),
+					AtTimestampUTC: time.Now().Unix(),
 				},
 			},
 
