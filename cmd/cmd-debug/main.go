@@ -81,6 +81,7 @@ func main() {
 		)
 	}
 
+	// TODO: move to client analytics.
 	request := fixtures.NewRequests(configSiteName, ip.String())
 
 	if errTransmit := gob.NewEncoder(connClient).Encode(&request); errTransmit != nil {

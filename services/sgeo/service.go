@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	requestgeo "github.com/tudorhulban/analytics77/infra/request-geo"
 	"github.com/tudorhulban/analytics77/services/sstorage"
 	lru "github.com/tudorhulban/hx-lru"
@@ -24,7 +24,7 @@ import (
 
 // ServiceGeo provides geo information for any IPv4.
 type ServiceGeo struct {
-	cache          *lru.CacheOneLRU[string, analytics.GeoIP]
+	cache          *lru.CacheOneLRU[string, geoinfo.GeoIP]
 	serviceStorage *sstorage.ServiceStorage
 	httpClient     *http.Client
 
@@ -44,7 +44,7 @@ func NewServiceGeo(params *ParamsNewServiceGeo, serviceStorage *sstorage.Service
 	return &ServiceGeo{
 			apiKeyGeolocation: params.APIKeyGeolocation,
 
-			cache: lru.NewCacheOneLRU[string, analytics.GeoIP](
+			cache: lru.NewCacheOneLRU[string, geoinfo.GeoIP](
 				&lru.ParamsNewCacheLRU{
 					TTL:      14 * 24 * time.Hour,
 					Capacity: 5000,
@@ -58,20 +58,20 @@ func NewServiceGeo(params *ParamsNewServiceGeo, serviceStorage *sstorage.Service
 		nil
 }
 
-func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
+func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*geoinfo.GeoIP, error) {
 	if !ip.IsValid() {
 		return nil, hxerrors.ErrNilInput{InputName: "ip"}
 	}
 
-	ipStr := ip.String()
+	stringIP := ip.String()
 
-	if valueFromCache, errGetCache := s.cache.Get(ipStr); errGetCache == nil {
+	if valueFromCache, errGetCache := s.cache.Get(stringIP); errGetCache == nil {
 		return valueFromCache,
 			nil
 	}
 
-	if valueFromStorage, errStorage := s.serviceStorage.GetIPGeo(ipStr); errStorage == nil {
-		s.cache.Put(ipStr, *valueFromStorage)
+	if valueFromStorage, errStorage := s.serviceStorage.GetIPGeo(stringIP); errStorage == nil {
+		s.cache.Put(stringIP, *valueFromStorage)
 
 		return valueFromStorage,
 			nil
@@ -81,7 +81,7 @@ func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
 		&requestgeo.ParamsGetLocationByIP{
 			Client:    s.httpClient,
 			APIKey:    s.apiKeyGeolocation,
-			IPAddress: ipStr,
+			IPAddress: stringIP,
 		},
 	)
 	if errGetGeolocation != nil {
@@ -89,8 +89,8 @@ func (s *ServiceGeo) GetIPGeo(ip netip.Addr) (*analytics.GeoIP, error) {
 			errGetGeolocation
 	}
 
-	_ = s.serviceStorage.PutGeoIP(geoValue)
-	s.cache.Put(ipStr, *geoValue)
+	_ = s.serviceStorage.PutGeoIP(stringIP, geoValue)
+	s.cache.Put(stringIP, *geoValue)
 
 	return geoValue, nil
 }

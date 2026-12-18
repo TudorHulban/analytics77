@@ -3,7 +3,7 @@ package shared
 import (
 	"errors"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 )
 
 type DayMonth uint8 // 1 - 31
@@ -19,7 +19,7 @@ func (h HourDay) IsValid() bool {
 }
 
 type ParamsAddEvent struct {
-	SiteKey         string // TODO: is this sitename?
+	SiteKey         string // sitename
 	Country         string
 	City            string
 	IP              string
@@ -27,8 +27,8 @@ type ParamsAddEvent struct {
 
 	TimestampUTC int64 // if ingestion time missing processing time would be used.
 
-	Browser         analytics.Browser
-	OperatingSystem analytics.OS
+	Browser         domain.Browser
+	OperatingSystem domain.OS
 
 	IsPrivateIP bool
 }

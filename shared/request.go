@@ -5,23 +5,21 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"net/url"
 	"strings"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
 )
 
 type Request struct {
-	Header map[string][]string
-	URL    *url.URL
+	Header map[string][]string // used in understanding the user agent.
 
-	RemoteAddr string
-	Host       string
-	Method     string
+	ToRemoteAddr string
+	FromHost     string
 
-	TimestampUTC int64
+	AtTimestampUTC int64
 }
 
 func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, error) {
@@ -32,9 +30,9 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			)
 	}
 
-	host, _, errHost := net.SplitHostPort(req.RemoteAddr)
+	host, _, errHost := net.SplitHostPort(req.FromHost)
 	if errHost != nil {
-		host = req.RemoteAddr
+		host = req.FromHost
 	}
 
 	ip, errParseIP := netip.ParseAddr(host)
@@ -42,12 +40,13 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 		return nil,
 			fmt.Errorf(
 				"parsing IP: %s: %w",
+
 				ip,
 				errParseIP,
 			)
 	}
 
-	geoInfo := analytics.GeoIP{
+	geoInfo := geoinfo.GeoIP{
 		IsPrivate: true,
 	}
 
@@ -57,6 +56,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			return nil,
 				fmt.Errorf(
 					"geo call for IP: %s: %w",
+
 					ip,
 					errGeo,
 				)
@@ -73,26 +73,26 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 		uaString = userAgent[0]
 	}
 
-	var browser analytics.Browser
+	var browser domain.Browser
 
 	switch {
 	case strings.Contains(uaString, "CriOS"):
-		browser = analytics.Chrome
+		browser = domain.Chrome
 
 	case strings.Contains(uaString, "Safari") && !strings.Contains(uaString, "Chrome"):
-		browser = analytics.Safari
+		browser = domain.Safari
 
 	case strings.Contains(uaString, "Edg"):
-		browser = analytics.Edge
+		browser = domain.Edge
 
 	case strings.Contains(uaString, "Firefox"):
-		browser = analytics.Firefox
+		browser = domain.Firefox
 
 	case strings.Contains(uaString, "Brave"):
-		browser = analytics.Brave
+		browser = domain.Brave
 
 	case strings.Contains(uaString, "Chrome"):
-		browser = analytics.Chrome
+		browser = domain.Chrome
 
 	default:
 		browser = 0
@@ -100,10 +100,10 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 
 	return &ParamsAddEvent{
 			SiteKey: hxhelpers.Ternary(
-				len(req.Host) == 0,
+				len(req.ToRemoteAddr) == 0,
 
 				host,
-				req.Host,
+				req.ToRemoteAddr,
 			),
 			Country: geoInfo.Location.CountryCode,
 			City:    geoInfo.Location.City,
@@ -112,7 +112,7 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			Browser: browser,
 
 			ASNOrganization: geoInfo.ASN.Organization,
-			TimestampUTC:    req.TimestampUTC,
+			TimestampUTC:    req.AtTimestampUTC,
 			IsPrivateIP:     geoInfo.IsPrivate,
 		},
 		nil

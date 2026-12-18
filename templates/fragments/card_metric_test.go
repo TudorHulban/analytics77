@@ -6,6 +6,7 @@ import (
 
 	"github.com/TudorHulban/hxgo/dsl"
 	"github.com/gofiber/fiber/v3"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/hxhelpers"
 )
 
@@ -15,7 +16,7 @@ var (
 			Title:        "Card 1",
 			FAwesomeIcon: "fa-network-wired",
 
-			Metrics: []Metric{
+			Metrics: []metrics.Metric{
 				{
 					Name:  "Product A",
 					Value: "21",
@@ -33,7 +34,7 @@ var (
 			Title:        "Card 2",
 			FAwesomeIcon: "fa-network-wired",
 
-			Metrics: []Metric{
+			Metrics: []metrics.Metric{
 				{
 					Name:  "Product C",
 					Value: "71",

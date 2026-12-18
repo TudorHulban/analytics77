@@ -4,15 +4,11 @@ import (
 	"strings"
 
 	"github.com/TudorHulban/hxgo/dsl"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/hxhelpers"
 )
 
-type Metric struct {
-	Name  string
-	Value string
-}
-
-func (elem Metric) Build() dsl.Node {
+func BuildMetric(elem metrics.Metric) dsl.Node {
 	return dsl.Li(
 		dsl.AttrClass("top-item"),
 
@@ -39,14 +35,14 @@ type MetricCard struct {
 	FAwesomeIcon string // ex. fa-network-wired
 	CSSID        string
 
-	Metrics []Metric
+	Metrics []metrics.Metric
 }
 
 func (elem MetricCard) Build() dsl.Node {
 	entries := make([]dsl.Node, len(elem.Metrics))
 
 	for ix, metric := range elem.Metrics {
-		entries[ix] = metric.Build()
+		entries[ix] = BuildMetric(metric)
 	}
 
 	return dsl.Div(

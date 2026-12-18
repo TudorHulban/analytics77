@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 )
 
 type ParamsGetLocationByIP struct {
@@ -16,7 +16,7 @@ type ParamsGetLocationByIP struct {
 	IPAddress string
 }
 
-func GetLocationByIP(params *ParamsGetLocationByIP) (*analytics.GeoIP, error) {
+func GetLocationByIP(params *ParamsGetLocationByIP) (*geoinfo.GeoIP, error) {
 	// 1. Construct the URL safely
 	baseURL, errParse := url.Parse("https://api.ipgeolocation.io/v3/ipgeo")
 	if errParse != nil {
@@ -47,12 +47,12 @@ func GetLocationByIP(params *ParamsGetLocationByIP) (*analytics.GeoIP, error) {
 	}
 
 	// 4. Decode the JSON stream directly into the struct (more efficient than io.ReadAll)
-	var geoData analytics.GeoIP
+	var geoInfo geoinfo.GeoIP
 
-	if errDecoder := json.NewDecoder(resp.Body).Decode(&geoData); errDecoder != nil {
+	if errDecoder := json.NewDecoder(resp.Body).Decode(&geoInfo); errDecoder != nil {
 		return nil,
 			fmt.Errorf("failed decoding json response: %w", errDecoder)
 	}
 
-	return &geoData, nil
+	return &geoInfo, nil
 }
