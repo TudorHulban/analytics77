@@ -7,6 +7,7 @@ import (
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
 	"github.com/tudorhulban/analytics77/services/sanalytics"
 	"github.com/tudorhulban/analytics77/services/slogging"
+	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 )
 
 type App struct {
@@ -16,6 +17,8 @@ type App struct {
 
 	serviceLogging   *slogging.ServiceLogging
 	serviceAnalytics *sanalytics.ServiceAnalytics
+
+	clientAnalytics *clientanalytics.ClientAnalytics // optional
 
 	fnFreeResources func()
 

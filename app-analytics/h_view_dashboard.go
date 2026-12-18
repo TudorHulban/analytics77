@@ -14,6 +14,24 @@ import (
 func (a *App) handlerPage(c fiber.Ctx) error {
 	now := time.Now()
 
+	// fmt.Println(
+	// 	"ip:",
+	// 	c.IP(),
+	// )
+
+	// fmt.Println(
+	// 	"headers:",
+	// 	c.GetHeaders(),
+	// )
+
+	errAnalytics := a.clientAnalytics.RequestFrom(
+		c.IP(),
+		c.GetHeaders(),
+	)
+	if errAnalytics != nil {
+		fmt.Println(errAnalytics)
+	}
+
 	c.Set("Content-Type", "text/html")
 
 	top := fragments.TopBar{

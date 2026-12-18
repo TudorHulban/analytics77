@@ -58,11 +58,13 @@ func (client *ClientAnalytics) RequestFrom(ipRaw string, withHeader map[string][
 	return gob.
 		NewEncoder(client.connectionClient).
 		Encode(
-			shared.Request{
-				Header:         withHeader,
-				ToRemoteAddr:   client.siteName,
-				FromHost:       ip.String(),
-				AtTimestampUTC: time.Now().UTC().Unix(),
+			[]shared.Request{
+				{
+					Header:         withHeader,
+					ToRemoteAddr:   client.siteName,
+					FromHost:       ip.String(),
+					AtTimestampUTC: time.Now().UTC().Unix(),
+				},
 			},
 		)
 }

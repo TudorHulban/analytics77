@@ -19,6 +19,7 @@ import (
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/slogging"
 	"github.com/tudorhulban/analytics77/services/sstorage"
+	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/hxerrors"
 )
 
@@ -235,6 +236,24 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		static.New(params.PathFilesPublic),
 	)
 
+	// optional. just for developing.
+
+	clientAnalytics, errCrClient := clientanalytics.NewClientAnalytics(
+		"siteA",
+		transportTCP,
+	)
+	if errCrClient != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create client analytics: %s\n",
+			errCrClient.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForInfrastructureIssues,
+		)
+	}
+
 	return &App{
 		transportHTTP: transportHTTP,
 		transportWS:   transportWS,
@@ -242,7 +261,10 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 
 		serviceLogging:   serviceLogging,
 		serviceAnalytics: serviceAnalytics,
-		fnFreeResources:  fnCloseLogging,
+
+		clientAnalytics: clientAnalytics,
+
+		fnFreeResources: fnCloseLogging,
 
 		datacenter: dataCenter,
 

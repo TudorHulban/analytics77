@@ -88,6 +88,7 @@ func (s *TransportTCP) handleConnection(conn net.Conn) {
 	s.logContext.Print(
 		fmt.Sprintf(
 			"received %d request(s) from %s",
+
 			len(batch),
 			conn.RemoteAddr(),
 		),

@@ -30,9 +30,9 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			)
 	}
 
-	host, _, errHost := net.SplitHostPort(req.ToRemoteAddr)
+	host, _, errHost := net.SplitHostPort(req.FromHost)
 	if errHost != nil {
-		host = req.ToRemoteAddr
+		host = req.FromHost
 	}
 
 	ip, errParseIP := netip.ParseAddr(host)
@@ -100,10 +100,10 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 
 	return &ParamsAddEvent{
 			SiteKey: hxhelpers.Ternary(
-				len(req.FromHost) == 0,
+				len(req.ToRemoteAddr) == 0,
 
 				host,
-				req.FromHost,
+				req.ToRemoteAddr,
 			),
 			Country: geoInfo.Location.CountryCode,
 			City:    geoInfo.Location.City,
