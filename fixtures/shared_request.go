@@ -18,7 +18,7 @@ func NewRequest(withHost, withIP string) shared.Request {
 			"X-Real-IP":       {withIP},
 		},
 
-		AtTimestampUTC: time.Now().Unix(),
+		AtTimestampUTC: time.Now().UTC().Unix(),
 	}
 }
 
