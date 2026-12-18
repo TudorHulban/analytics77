@@ -112,6 +112,11 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		return c.Send(dsl.RenderFast(p.Build()))
 	}
 
+	fmt.Println(
+		"handlerPage - active slot:",
+		defaultSiteRegistry.GetActiveSlot().IsZero(),
+	)
+
 	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(
 		a.datacenter.DefaultSiteToPresent,
 		uint8(defaultSiteRegistry.CalendarMonthCurrentNumber.Load()), //nolint:gosec
