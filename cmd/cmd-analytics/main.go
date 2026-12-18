@@ -32,6 +32,10 @@ func main() {
 	}
 
 	fmt.Println(configuration)
+	fmt.Println(
+		len(configuration.Sites),
+		configuration.Sites[0].Name,
+	)
 
 	// Context that cancels on SIGINT or SIGTERM
 	ctx, stop := signal.NotifyContext(
@@ -68,6 +72,8 @@ func main() {
 			PathStorage:     configuration.PathStorage,
 
 			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
+
+			Sites: configuration.Sites,
 		},
 
 		&appanalytics.PiersInitializeApp{

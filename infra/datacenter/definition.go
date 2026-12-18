@@ -35,7 +35,7 @@ type ParamsNewDataCenter struct {
 	DefaultSiteToPresent string
 	DefaultTimeNow       func() time.Time
 
-	Sites []site.Site
+	Sites []*site.Site
 }
 
 func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
@@ -66,7 +66,7 @@ func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
 	}
 
 	for _, item := range params.Sites {
-		if errAdd := result.AddSite(item); errAdd != nil {
+		if errAdd := result.AddSite(*item); errAdd != nil {
 			return nil,
 				errAdd
 		}

@@ -11,7 +11,7 @@ import (
 )
 
 type ClientAnalytics struct {
-	connectionClient net.Conn
+	connectionClient net.Conn // TODO: move to gob.NewEncoder
 
 	siteName        string
 	transportSocket string // held in state for future reconnection handling.

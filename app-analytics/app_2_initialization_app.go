@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/favicon"
 	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/tudorhulban/analytics77/cmd"
+	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
@@ -21,6 +22,7 @@ import (
 	"github.com/tudorhulban/analytics77/services/sstorage"
 	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/hxerrors"
+	"github.com/tudorhulban/hxhelpers"
 )
 
 type ParamsInitializeApp struct {
@@ -32,6 +34,8 @@ type ParamsInitializeApp struct {
 
 	KeyGeolocationAPI string
 	PathLogFile       string
+
+	Sites []*site.Site
 }
 
 type PiersInitializeApp struct {
@@ -148,6 +152,19 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	dataCenter, errCrDatacenter := datacenter.NewDataCenter(
 		datacenter.ParamsNewDataCenter{
 			DefaultIANALocation: fixtures.DefaultLocationIANA,
+			DefaultSiteToPresent: hxhelpers.
+				TernaryLazy(
+					len(params.Sites) > 0,
+
+					func() string {
+						return string(params.Sites[0].Name)
+					},
+					func() string {
+						return ""
+					},
+				),
+
+			Sites: params.Sites,
 		},
 	)
 	if errCrDatacenter != nil {

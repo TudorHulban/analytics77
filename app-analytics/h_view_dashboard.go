@@ -32,6 +32,22 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		fmt.Println(errAnalytics)
 	}
 
+	siteNames := a.datacenter.GetSiteNames()
+
+	fmt.Println(
+		"handlerPage - siteNames:",
+		len(siteNames),
+	)
+
+	inputOptions := make([]inputs.Option, len(siteNames))
+
+	for ix, siteName := range siteNames {
+		inputOptions[ix] = inputs.Option{
+			Value: string(siteName),
+			Label: string(siteName),
+		}
+	}
+
 	c.Set("Content-Type", "text/html")
 
 	top := fragments.TopBar{
@@ -39,17 +55,8 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		URLBtnSync:  WSRouteSync,
 
 		SiteCombo: fragments.ComboSite{
-			Status: "Active",
-			OptionsSite: []inputs.Option{
-				{
-					Value: "site1",
-					Label: "🌐 example.com",
-				},
-				{
-					Value: "site2",
-					Label: "🛒 shop.example.com",
-				},
-			},
+			Status:      "Active",
+			OptionsSite: inputOptions,
 		},
 
 		PeriodToggler: fragments.PeriodToggle{

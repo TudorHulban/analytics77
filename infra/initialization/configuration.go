@@ -152,7 +152,7 @@ func (c *Configuration) String() string {
 	sb.WriteString("  sites: [\n")
 
 	for ix, item := range c.Sites {
-		if item == nil {
+		if len(item.Name) == 0 {
 			sb.WriteString("    <nil site>,\n")
 
 			continue
