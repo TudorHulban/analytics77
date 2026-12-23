@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"strings"
 
-	"github.com/tudorhulban/analytics77/domain"
 	geoinfo "github.com/tudorhulban/analytics77/domain/geo-info"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
@@ -65,39 +63,6 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 		geoInfo = *responseGeo
 	}
 
-	userAgent := req.Header["User-Agent"]
-
-	var uaString string
-
-	if len(userAgent) > 0 {
-		uaString = userAgent[0]
-	}
-
-	var browser domain.Browser
-
-	switch {
-	case strings.Contains(uaString, "CriOS"):
-		browser = domain.Chrome
-
-	case strings.Contains(uaString, "Safari") && !strings.Contains(uaString, "Chrome"):
-		browser = domain.Safari
-
-	case strings.Contains(uaString, "Edg"):
-		browser = domain.Edge
-
-	case strings.Contains(uaString, "Firefox"):
-		browser = domain.Firefox
-
-	case strings.Contains(uaString, "Brave"):
-		browser = domain.Brave
-
-	case strings.Contains(uaString, "Chrome"):
-		browser = domain.Chrome
-
-	default:
-		browser = 0
-	}
-
 	return &ParamsAddEvent{
 			SiteKey: hxhelpers.Ternary(
 				len(req.ToRemoteAddr) == 0,
@@ -108,8 +73,11 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			Country: geoInfo.Location.CountryCode,
 			City:    geoInfo.Location.City,
 
-			IP:      ip.String(),
-			Browser: browser,
+			IP: ip.String(),
+			Browser: getBrowser(
+				req.Header["Sec-Ch-Ua"],
+				req.Header["User-Agent"],
+			),
 
 			ASNOrganization: geoInfo.ASN.Organization,
 			TimestampUTC:    req.AtTimestampUTC,

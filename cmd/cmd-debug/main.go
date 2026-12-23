@@ -42,19 +42,7 @@ func main() {
 
 	configRaw := initialization.GetConfigurationRaw(cmd.PathConfig)
 
-	configSiteName, errParseSite := extractSiteName(configRaw)
-	if errParseSite != nil {
-		fmt.Printf(
-			"error extract configuration: %s\n",
-			errParseSite.Error(),
-		)
-
-		os.Exit(
-			hxerrors.OSExitForConfigurationIssues,
-		)
-	}
-
-	configSocket, errParse := extractServerSocketConfig(configRaw)
+	config, errParse := extractDebuggerConfig(configRaw)
 	if errParse != nil {
 		fmt.Printf(
 			"error extract configuration: %s\n",
@@ -68,7 +56,7 @@ func main() {
 
 	connClient, errListener := net.Dial( //nolint:noctx
 		"tcp",
-		configSocket,
+		config.ServerSocket,
 	)
 	if errListener != nil {
 		fmt.Printf(
@@ -82,7 +70,10 @@ func main() {
 	}
 
 	// TODO: move to client analytics.
-	request := fixtures.NewRequests(configSiteName, ip.String())
+	request := fixtures.NewRequests(
+		config.SiteName,
+		ip.String(),
+	)
 
 	if errTransmit := gob.NewEncoder(connClient).Encode(&request); errTransmit != nil {
 		fmt.Printf(

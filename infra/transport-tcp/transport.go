@@ -94,7 +94,7 @@ func (s *TransportTCP) handleConnection(conn net.Conn) {
 		),
 	)
 
-	// Process the data.
+	// Process the received data.
 	errsValidationEvents, errsProcessEvents := s.Datacenter.RecordEvents(
 		batch,
 		s.serviceGeo,

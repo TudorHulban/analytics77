@@ -24,18 +24,15 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 	// 	c.GetHeaders(),
 	// )
 
-	errAnalytics := a.clientAnalytics.RequestFrom(
+	go a.clientAnalytics.RequestFrom(
 		c.IP(),
 		c.GetHeaders(),
 	)
-	if errAnalytics != nil {
-		fmt.Println(errAnalytics)
-	}
 
 	siteNames := a.datacenter.GetSiteNames()
 
-	fmt.Println(
-		"handlerPage - siteNames:",
+	a.serviceLogging.Logger.Debugf(
+		"handlerPage - number of siteNames:",
 		len(siteNames),
 	)
 
@@ -112,10 +109,10 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		return c.Send(dsl.RenderFast(p.Build()))
 	}
 
-	fmt.Println(
-		"handlerPage - active slot:",
-		defaultSiteRegistry.GetActiveSlot().IsZero(),
-	)
+	// fmt.Println(
+	// 	"handlerPage - active slot:",
+	// 	defaultSiteRegistry.GetActiveSlot().IsZero(),
+	// )
 
 	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(
 		a.datacenter.DefaultSiteToPresent,
