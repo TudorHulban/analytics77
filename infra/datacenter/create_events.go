@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
 	"github.com/tudorhulban/analytics77/domain/calendar"
+	"github.com/tudorhulban/analytics77/domain/metrics"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/hxhelpers"
@@ -88,7 +89,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 	//    We do NOT increment inside the lock.
 	//    We only ensure that dc.data[site] exists and is stable.
 	//
-	resolvedMetrics := make([]*analytics.MetricActive, len(indexesNoError))
+	resolvedMetrics := make([]*metrics.MetricActive, len(indexesNoError))
 
 	dc.mu.Lock()
 	for outIx, eventIndex := range indexesNoError {
@@ -103,7 +104,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 					Name:         forSiteName,
 					SiteLocation: dc.defaultIANALocation,
 				},
-				Data: analytics.NewRegistry(
+				Data: registry.NewRegistry(
 					int8(dc.defaultTimeNow().Month()), //nolint:gosec
 				),
 			}
@@ -174,9 +175,11 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 
 		slot.TopIPs.Increment(event.IP, 1)
 		slot.TopBrowsers.Increment(event.Browser, 1)
+		slot.TopOperatingSystems.Increment(event.OperatingSystem, 1)
 		slot.TopASN.Increment(event.ASNOrganization, 1)
 		slot.TopCountries.Increment(event.Country, 1)
 		slot.TopCities.Increment(event.City, 1)
+		slot.TopURLs.Increment(event.Slug, 1)
 	}
 
 	if hasErrors {
@@ -200,7 +203,7 @@ func (dc *DataCenter) RecordEvents(events shared.Requests, geo *sgeo.ServiceGeo)
 	validEvents := make([]*shared.ParamsAddEvent, 0, len(events))
 
 	for ix, event := range events {
-		param, errTransformation := event.AsParamsAddEvent(geo)
+		params, errTransformation := event.AsParamsAddEvent(geo)
 		if errTransformation != nil {
 			errorsTransformation = append(
 				errorsTransformation,
@@ -214,7 +217,7 @@ func (dc *DataCenter) RecordEvents(events shared.Requests, geo *sgeo.ServiceGeo)
 			continue
 		}
 
-		validEvents = append(validEvents, param)
+		validEvents = append(validEvents, params)
 	}
 
 	if len(validEvents) == 0 {

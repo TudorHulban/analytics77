@@ -7,14 +7,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/hxerrors"
 )
 
 type DCSite struct {
-	Data *analytics.Registry
+	Data *registry.Registry
 	Site site.Site
 }
 
@@ -23,17 +23,19 @@ type DataCenter struct {
 	data map[site.SiteName]*DCSite
 
 	// used in case of automatic site creation.
-	defaultTimeNow      func() time.Time
-	defaultIANALocation string
+	defaultTimeNow       func() time.Time
+	defaultIANALocation  string
+	DefaultSiteToPresent site.SiteName // TODO: add user option
 
 	mu sync.RWMutex
 }
 
 type ParamsNewDataCenter struct {
-	DefaultIANALocation string
-	DefaultTimeNow      func() time.Time
+	DefaultIANALocation  string
+	DefaultSiteToPresent string
+	DefaultTimeNow       func() time.Time
 
-	Sites []site.Site
+	Sites []*site.Site
 }
 
 func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
@@ -47,15 +49,24 @@ func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
 		}
 	}
 
+	var defaultSite site.SiteName
+
+	if len(params.DefaultSiteToPresent) > 0 {
+		defaultSite = site.SiteName(params.DefaultSiteToPresent)
+	} else if len(params.Sites) > 0 {
+		defaultSite = params.Sites[0].Name
+	}
+
 	result := DataCenter{
 		data: map[site.SiteName]*DCSite{},
 
-		defaultIANALocation: params.DefaultIANALocation,
-		defaultTimeNow:      params.DefaultTimeNow,
+		defaultIANALocation:  params.DefaultIANALocation,
+		defaultTimeNow:       params.DefaultTimeNow,
+		DefaultSiteToPresent: defaultSite,
 	}
 
 	for _, item := range params.Sites {
-		if errAdd := result.AddSite(item); errAdd != nil {
+		if errAdd := result.AddSite(*item); errAdd != nil {
 			return nil,
 				errAdd
 		}
@@ -75,10 +86,14 @@ func (dc *DataCenter) AddSite(item site.Site) error {
 		}
 	}
 
+	if len(dc.DefaultSiteToPresent) == 0 {
+		dc.DefaultSiteToPresent = item.Name
+	}
+
 	if _, exists := dc.data[item.Name]; !exists {
 		dc.data[item.Name] = &DCSite{
 			Site: item,
-			Data: analytics.NewRegistry(
+			Data: registry.NewRegistry(
 				int8(dc.defaultTimeNow().UTC().Month()), //nolint:gosec
 			),
 		}

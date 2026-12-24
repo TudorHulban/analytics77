@@ -8,8 +8,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/calendar"
+	"github.com/tudorhulban/analytics77/domain/registry"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/infra/datacenter"
@@ -50,8 +51,8 @@ func TestPreviousHourAcrossAprilToMay(t *testing.T) {
 		SiteKey: siteName,
 		IP:      "127.0.0.1",
 
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 		IsPrivateIP:     true,
 
 		TimestampUTC: may1.Unix(),
@@ -64,8 +65,8 @@ func TestPreviousHourAcrossAprilToMay(t *testing.T) {
 	reqApril30 := shared.ParamsAddEvent{
 		SiteKey:         siteName,
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 		IsPrivateIP:     true,
 
 		TimestampUTC: april30.Unix(),
@@ -78,31 +79,51 @@ func TestPreviousHourAcrossAprilToMay(t *testing.T) {
 
 	dataCenter.Snapshot(os.Stdout)
 
-	registry, exists := dataCenter.GetRegistry(site.SiteName(siteName))
+	siteRegistry, exists := dataCenter.GetRegistry(site.SiteName(siteName))
 	require.True(t, exists)
-	require.NotNil(t, registry)
+	require.NotNil(t, siteRegistry)
+
+	monthsBackDecember, errMonthsBackDecember := siteRegistry.ComputeMonthsBack(12)
+	require.Error(t, errMonthsBackDecember)
+	require.Zero(t, monthsBackDecember)
+
+	// results due to the fact that the registry did not advance and current slot is zero.
+	monthsBackApril, errMonthsBackApril := siteRegistry.ComputeMonthsBack(uint8(may1.Month()) - 1)
+	require.Error(t, errMonthsBackApril)
+	require.Zero(t, monthsBackApril)
+
+	monthsBackMay, errMonthsBackMay := siteRegistry.ComputeMonthsBack(uint8(may1.Month()))
+	require.NoError(t, errMonthsBackMay)
+	require.Zero(t, monthsBackMay)
 
 	require.False(t,
-		registry.GetActiveSlot().IsZero(),
+		siteRegistry.GetActiveSlot().IsZero(),
 		"active slot should be valid",
 	)
-	require.False(t, registry.GetPreviousSlot().IsZero())
+	require.False(t, siteRegistry.GetPreviousSlot().IsZero())
 
 	var bufBefore strings.Builder
 
-	registry.Snapshot(&bufBefore)
+	siteRegistry.Snapshot(&bufBefore)
 	t.Log("registry before advance:\n", bufBefore.String())
 
-	registry.Advance() // move April in history as month 0.
+	siteRegistry.Advance() // move April in history as month 0.
+
+	monthsBackAfterAdvance, errMonthsBackAfterAdvance := siteRegistry.ComputeMonthsBack(uint8(may1.Month()) - 1)
+	require.Error(t, errMonthsBackAfterAdvance)
+	require.Zero(t, monthsBackAfterAdvance)
 
 	var bufAfter strings.Builder
 
-	registry.Snapshot(&bufAfter)
-	t.Log("registry after advance:\n", bufAfter.String())
+	siteRegistry.Snapshot(&bufAfter)
+	t.Log(
+		"registry after advance:\n",
+		bufAfter.String(),
+	)
 
 	// Query April 30 aggregated data.
-	aggApril30, errHistory := registry.HistoryAggregateTopNForDay(
-		analytics.FromTwoMonthsAgo,
+	aggApril30, errHistory := siteRegistry.HistoryAggregateTopNForDay(
+		registry.FromTwoMonthsAgo,
 		calendar.CalendarDayToIndex(int8(april30.Day())),
 	)
 	require.NoError(t, errHistory)
@@ -154,8 +175,8 @@ func TestRolloverAcrossDecemberToJanuary(t *testing.T) {
 	errBatch := dc.AddEvents(&shared.ParamsAddEvent{
 		SiteKey:         siteName,
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 		IsPrivateIP:     true,
 		TimestampUTC:    dec31.Unix(),
 	})
@@ -163,29 +184,31 @@ func TestRolloverAcrossDecemberToJanuary(t *testing.T) {
 
 	// Send January event while registry is in December (12).
 	// Expected: rollover to January (1) and record the Jan 1 event.
-	errBatch = dc.AddEvents(&shared.ParamsAddEvent{
-		SiteKey:         siteName,
-		IP:              "127.0.0.2",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
-		IsPrivateIP:     true,
-		TimestampUTC:    jan1.Unix(),
-	})
+	errBatch = dc.AddEvents(
+		&shared.ParamsAddEvent{
+			SiteKey:         siteName,
+			IP:              "127.0.0.2",
+			Browser:         domain.Brave,
+			OperatingSystem: domain.Linux,
+			IsPrivateIP:     true,
+			TimestampUTC:    jan1.Unix(),
+		},
+	)
 	require.Empty(t, errBatch)
 
-	registry, exists := dc.GetRegistry(site.SiteName(siteName))
+	siteRegistry, exists := dc.GetRegistry(site.SiteName(siteName))
 	require.True(t, exists)
-	require.NotNil(t, registry)
+	require.NotNil(t, siteRegistry)
 
 	assert.Equal(
 		t,
 		int32(time.January),
-		registry.CalendarMonthCurrentNumber.Load(),
+		siteRegistry.CalendarMonthCurrentNumber.Load(),
 		"registry should roll over from December (12) to January (1)",
 	)
 	assert.False(
 		t,
-		registry.GetActiveSlot().IsZero(),
+		siteRegistry.GetActiveSlot().IsZero(),
 		"active slot should contain the January event after rollover",
 	)
 }

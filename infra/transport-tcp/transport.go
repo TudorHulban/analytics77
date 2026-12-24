@@ -16,6 +16,8 @@ import (
 	"github.com/tudorhulban/hxhelpers/piers"
 )
 
+// TransportTCP provides a socket for messages.
+// Messages are decoded and passed to the datacenter.
 type TransportTCP struct {
 	listener net.Listener
 
@@ -56,7 +58,7 @@ func NewTransportTCP(l net.Listener, dependencies *PiersNewTransportTCP) (*Trans
 		nil
 }
 
-func (s *TransportTCP) GetListeningAddress() string {
+func (s *TransportTCP) ListeningAddress() string {
 	return s.listener.Addr().String()
 }
 
@@ -86,12 +88,13 @@ func (s *TransportTCP) handleConnection(conn net.Conn) {
 	s.logContext.Print(
 		fmt.Sprintf(
 			"received %d request(s) from %s",
+
 			len(batch),
 			conn.RemoteAddr(),
 		),
 	)
 
-	// Process the data.
+	// Process the received data.
 	errsValidationEvents, errsProcessEvents := s.Datacenter.RecordEvents(
 		batch,
 		s.serviceGeo,
@@ -158,6 +161,10 @@ func (s *TransportTCP) Start() error {
 }
 
 func (s *TransportTCP) Stop() {
+	s.logContext.Print(
+		"TCP transport stopping ...",
+	)
+
 	_ = s.listener.Close()
 
 	s.wgHandleConnection.Wait() // Waits for active connections to finish processing

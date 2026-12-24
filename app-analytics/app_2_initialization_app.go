@@ -11,9 +11,18 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/favicon"
 	"github.com/gofiber/fiber/v3/middleware/static"
+	"github.com/tudorhulban/analytics77/cmd"
+	"github.com/tudorhulban/analytics77/domain/site"
+	"github.com/tudorhulban/analytics77/fixtures"
+	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
+	"github.com/tudorhulban/analytics77/services/sanalytics"
+	"github.com/tudorhulban/analytics77/services/sgeo"
 	"github.com/tudorhulban/analytics77/services/slogging"
+	"github.com/tudorhulban/analytics77/services/sstorage"
+	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/hxerrors"
+	"github.com/tudorhulban/hxhelpers"
 )
 
 type ParamsInitializeApp struct {
@@ -21,10 +30,12 @@ type ParamsInitializeApp struct {
 	ConfigPortHTTP  string
 	PathFilesPublic string
 
+	PathStorage string
+
 	KeyGeolocationAPI string
 	PathLogFile       string
 
-	OffsetUTCHours int64
+	Sites []*site.Site
 }
 
 type PiersInitializeApp struct {
@@ -33,12 +44,77 @@ type PiersInitializeApp struct {
 }
 
 func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App {
+	// validating piers
 	if piers.Writer == nil {
 		piers.Writer = os.Stderr
 	}
 
 	if piers.FuncExit == nil {
 		piers.FuncExit = os.Exit
+	}
+
+	// validating params
+	if len(params.PathStorage) == 0 {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp (passed params): %s\n",
+			hxerrors.ErrNilInput{
+				InputName: "PathStorage",
+			}.
+				Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	if len(params.KeyGeolocationAPI) == 0 {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp (passed params): %s\n",
+			hxerrors.ErrNilInput{
+				InputName: "KeyGeolocationAPI",
+			}.
+				Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	serviceStorage, errCrServiceStorage := sstorage.NewServiceStorage(
+		params.PathStorage,
+	)
+	if errCrServiceStorage != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create service storage: %s\n",
+			errCrServiceStorage.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	serviceGeo, errCrServiceGeo := sgeo.NewServiceGeo(
+		&sgeo.ParamsNewServiceGeo{
+			APIKeyGeolocation: os.Getenv(cmd.OSAPIGeolocation),
+		},
+		serviceStorage,
+	)
+	if errCrServiceGeo != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create service storage: %s\n",
+			errCrServiceGeo.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
 	}
 
 	listener, errListener := net.Listen( //nolint:noctx
@@ -51,7 +127,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errListener != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create listener: %s\n",
+			"error InitializeApp - create listener: %s\n",
 			errListener.Error(),
 		)
 
@@ -64,7 +140,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 	if errCrServiceLogging != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create servce logging: %s\n",
+			"error InitializeApp - create servce logging: %s\n",
 			errCrServiceLogging.Error(),
 		)
 
@@ -73,16 +149,65 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		)
 	}
 
+	dataCenter, errCrDatacenter := datacenter.NewDataCenter(
+		datacenter.ParamsNewDataCenter{
+			DefaultIANALocation: fixtures.DefaultLocationIANA,
+			DefaultSiteToPresent: hxhelpers.
+				TernaryLazy(
+					len(params.Sites) > 0,
+
+					func() string {
+						return string(params.Sites[0].Name)
+					},
+					func() string {
+						return ""
+					},
+				),
+
+			Sites: params.Sites,
+		},
+	)
+	if errCrDatacenter != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create datacenter: %s\n",
+			errCrDatacenter.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForPersistenceIssues,
+		)
+	}
+
+	serviceAnalytics, errCrServiceAnalytics := sanalytics.NewServiceAnalytics(
+		&sanalytics.PiersNewServiceAnalytics{
+			Datacenter: dataCenter,
+		},
+	)
+	if errCrServiceAnalytics != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create service analytics: %s\n",
+			errCrServiceAnalytics.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForPersistenceIssues,
+		)
+	}
+
 	transportTCP, errCrTransport := transporttcp.NewTransportTCP(
 		listener,
 		&transporttcp.PiersNewTransportTCP{
 			ServiceLogging: serviceLogging,
+			ServiceGeo:     serviceGeo,
+			Datacenter:     dataCenter,
 		},
 	)
 	if errCrTransport != nil {
 		fmt.Fprintf(
 			piers.Writer,
-			"error create transport TCP: %s\n",
+			"error InitializeApp - create transport TCP: %s\n",
 			errCrTransport.Error(),
 		)
 
@@ -118,17 +243,47 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			return fiber.ErrUpgradeRequired
 		},
 	)
-	transportHTTP.Get("/ws", websocket.New(transportWS.HandleWebSocket))
+	transportHTTP.Get(
+		"/ws",
+		websocket.New(transportWS.HandleWebSocket),
+	)
 
-	transportHTTP.Get("/public/*", static.New(params.PathFilesPublic))
+	transportHTTP.Get(
+		"/public/*",
+		static.New(params.PathFilesPublic),
+	)
+
+	// optional. just for developing.
+
+	clientAnalytics, errCrClient := clientanalytics.NewClientAnalytics(
+		"siteA",
+		transportTCP,
+	)
+	if errCrClient != nil {
+		fmt.Fprintf(
+			piers.Writer,
+			"error InitializeApp - create client analytics: %s\n",
+			errCrClient.Error(),
+		)
+
+		piers.FuncExit(
+			hxerrors.OSExitForInfrastructureIssues,
+		)
+	}
 
 	return &App{
 		transportHTTP: transportHTTP,
 		transportWS:   transportWS,
 		transportTCP:  transportTCP,
 
-		serviceLogging:  serviceLogging,
+		serviceLogging:   serviceLogging,
+		serviceAnalytics: serviceAnalytics,
+
+		clientAnalytics: clientAnalytics,
+
 		fnFreeResources: fnCloseLogging,
+
+		datacenter: dataCenter,
 
 		portHTTP: params.ConfigPortHTTP,
 	}

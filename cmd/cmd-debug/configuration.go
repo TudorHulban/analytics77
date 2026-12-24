@@ -7,10 +7,15 @@ import (
 	"github.com/tudorhulban/analytics77/cmd"
 )
 
-func extractServerSocketConfig(raw map[string]any) (string, error) {
-	debug, exists := raw["debug"].(map[string]any)
+type configurationDebugger struct {
+	ServerSocket string
+	SiteName     string
+}
+
+func extractDebuggerConfig(raw map[string]any) (*configurationDebugger, error) {
+	debug, exists := raw[_NameSectionDebug].(map[string]any)
 	if !exists {
-		return "",
+		return nil,
 			errors.New(
 				"invalid or missing debug configuration",
 			)
@@ -20,7 +25,7 @@ func extractServerSocketConfig(raw map[string]any) (string, error) {
 	// Type assertions return the zero-value (empty string / 0) if they fail.
 	host, couldCastHost := debug[_HostServer].(string)
 	if !couldCastHost {
-		return "",
+		return nil,
 			fmt.Errorf(
 				"invalid host as %v",
 				debug[_HostServer],
@@ -29,40 +34,39 @@ func extractServerSocketConfig(raw map[string]any) (string, error) {
 
 	port, couldCastPort := debug[cmd.PortRPC].(float64)
 	if !couldCastPort {
-		return "",
+		return nil,
 			fmt.Errorf(
 				"invalid port as %v",
 				debug["port"],
 			)
 	}
 
-	return fmt.Sprintf(
-			"%s:%d",
-
-			host,
-			int(port),
-		),
-		nil
-}
-
-func extractSiteName(raw map[string]any) (string, error) {
-	initialization, exists := raw[_NameSectionInit].(map[string]any)
+	initialization, exists := debug[_NameSectionInit].(map[string]any)
 	if !exists {
-		return "",
+		return nil,
 			fmt.Errorf(
 				"invalid or missing %s configuration",
 				_NameSectionInit,
 			)
 	}
 
-	nameLocal, couldCastSiteName := initialization[_NameSite].(string)
+	siteName, couldCastSiteName := initialization[_NameSite].(string)
 	if !couldCastSiteName {
-		return "",
+		return nil,
 			fmt.Errorf(
-				"invalid site / local name as %v",
-				initialization[_NameSite],
+				"invalid site / local name extracted from %v",
+				initialization,
 			)
 	}
 
-	return nameLocal, nil
+	return &configurationDebugger{
+			ServerSocket: fmt.Sprintf(
+				"%s:%d",
+
+				host,
+				int(port),
+			),
+			SiteName: siteName,
+		},
+		nil
 }

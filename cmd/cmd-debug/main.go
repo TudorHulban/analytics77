@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/gob"
 	"fmt"
 	"net"
 	"os"
@@ -9,6 +8,7 @@ import (
 	"github.com/tudorhulban/analytics77/cmd"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/infra/initialization"
+	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/hxerrors"
 )
 
@@ -42,19 +42,7 @@ func main() {
 
 	configRaw := initialization.GetConfigurationRaw(cmd.PathConfig)
 
-	configSiteName, errParseSite := extractSiteName(configRaw)
-	if errParseSite != nil {
-		fmt.Printf(
-			"error extract configuration: %s\n",
-			errParseSite.Error(),
-		)
-
-		os.Exit(
-			hxerrors.OSExitForConfigurationIssues,
-		)
-	}
-
-	configSocket, errParse := extractServerSocketConfig(configRaw)
+	config, errParse := extractDebuggerConfig(configRaw)
 	if errParse != nil {
 		fmt.Printf(
 			"error extract configuration: %s\n",
@@ -68,7 +56,7 @@ func main() {
 
 	connClient, errListener := net.Dial( //nolint:noctx
 		"tcp",
-		configSocket,
+		config.ServerSocket,
 	)
 	if errListener != nil {
 		fmt.Printf(
@@ -81,9 +69,26 @@ func main() {
 		)
 	}
 
-	request := fixtures.NewRequests(configSiteName, ip.String())
+	clientAnalytics, errCrClient := clientanalytics.NewClientAnalytics(
+		config.SiteName,
+		fixtures.NewFixtureTransport(config.ServerSocket),
+	)
+	if errCrClient != nil {
+		fmt.Printf(
+			"error connecting server: %s\n",
+			errCrClient.Error(),
+		)
 
-	if errTransmit := gob.NewEncoder(connClient).Encode(&request); errTransmit != nil {
+		os.Exit(
+			hxerrors.OSExitForConfigurationIssues,
+		)
+	}
+
+	if errTransmit := clientAnalytics.RequestFrom(
+		&clientanalytics.ParamsRequest{
+			IPRaw: ipRaw,
+		},
+	); errTransmit != nil {
 		fmt.Printf(
 			"error encoding request: %s\n",
 			errTransmit.Error(),

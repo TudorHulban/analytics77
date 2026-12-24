@@ -4,15 +4,11 @@ import (
 	"strings"
 
 	"github.com/TudorHulban/hxgo/dsl"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/hxhelpers"
 )
 
-type Metric struct {
-	Name  string
-	Value string
-}
-
-func (elem Metric) Build() dsl.Node {
+func BuildMetric(elem metrics.Metric) dsl.Node {
 	return dsl.Li(
 		dsl.AttrClass("top-item"),
 
@@ -24,7 +20,12 @@ func (elem Metric) Build() dsl.Node {
 				dsl.AttrCSS("font-size:0.5rem;color:var(--accent-primary);"),
 			),
 
-			dsl.Text(elem.Name),
+			dsl.Ternary(
+				len(elem.Name) == 0,
+
+				dsl.Text("Missing Info"),
+				dsl.Text(elem.Name),
+			),
 		),
 
 		dsl.Span(
@@ -39,14 +40,14 @@ type MetricCard struct {
 	FAwesomeIcon string // ex. fa-network-wired
 	CSSID        string
 
-	Metrics []Metric
+	Metrics []metrics.Metric
 }
 
 func (elem MetricCard) Build() dsl.Node {
 	entries := make([]dsl.Node, len(elem.Metrics))
 
 	for ix, metric := range elem.Metrics {
-		entries[ix] = metric.Build()
+		entries[ix] = BuildMetric(metric)
 	}
 
 	return dsl.Div(
@@ -65,7 +66,9 @@ func (elem MetricCard) Build() dsl.Node {
 		dsl.Div(
 			dsl.AttrID(elem.CSSID),
 			dsl.Ul(
-				append([]dsl.Node{dsl.AttrClass(_CSSClassCardMetric)}, entries...)...,
+				append(
+					[]dsl.Node{dsl.AttrClass(_CSSClassCardMetric)},
+					entries...)...,
 			),
 		),
 	)

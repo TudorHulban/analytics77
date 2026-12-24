@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
 	"github.com/tudorhulban/analytics77/shared"
@@ -34,8 +34,8 @@ func TestPreviousHourRecords(t *testing.T) {
 		SiteKey: siteName,
 
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 
 		TimestampUTC: nowUTC.Unix(),
 		IsPrivateIP:  true,
@@ -61,8 +61,8 @@ func TestPreviousHourRecords(t *testing.T) {
 	req2 := shared.ParamsAddEvent{
 		SiteKey:         siteName,
 		IP:              "127.0.0.1",
-		Browser:         analytics.Brave,
-		OperatingSystem: analytics.Linux,
+		Browser:         domain.Brave,
+		OperatingSystem: domain.Linux,
 
 		TimestampUTC: nowUTC.Unix() - 1*3600,
 		IsPrivateIP:  true,

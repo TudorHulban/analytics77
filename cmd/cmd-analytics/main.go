@@ -31,7 +31,11 @@ func main() {
 		)
 	}
 
-	fmt.Println(configuration)
+	// fmt.Println(configuration)
+	// fmt.Println(
+	// 	len(configuration.Sites),
+	// 	configuration.Sites[0].Name,
+	// )
 
 	// Context that cancels on SIGINT or SIGTERM
 	ctx, stop := signal.NotifyContext(
@@ -60,12 +64,16 @@ func main() {
 
 	app := appanalytics.InitializeApp(
 		&appanalytics.ParamsInitializeApp{
-			ConfigPortRPC:   configuration.PortRPC,
-			ConfigPortHTTP:  configuration.PortHTTP,
-			PathFilesPublic: cmd.PublicFolder,
+			ConfigPortRPC:  configuration.PortRPC,
+			ConfigPortHTTP: configuration.PortHTTP,
 
-			PathLogFile:       configuration.NameLogfile,
+			PathFilesPublic: cmd.PublicFolder,
+			PathLogFile:     configuration.PathLogFile,
+			PathStorage:     configuration.PathStorage,
+
 			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
+
+			Sites: configuration.Sites,
 		},
 
 		&appanalytics.PiersInitializeApp{

@@ -1,35 +1,28 @@
 package fixtures
 
 import (
-	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/tudorhulban/analytics77/shared"
 )
 
+// withHost can be host or site name.
 func NewRequest(withHost, withIP string) shared.Request {
 	return shared.Request{
 		// Fallback address (with dummy port so net.SplitHostPort does not fail)
-		RemoteAddr: withIP + ":12345",
-		Host:       withHost,
-		Method:     http.MethodGet,
-
-		// We just instantiate an empty struct pointer to satisfy *url.URL
-		// without needing url.Parse() or error handling.
-		URL: &url.URL{
-			Host: withHost,
-		},
+		ToRemoteAddr: withIP + ":12345",
+		FromHost:     withHost,
 
 		Header: map[string][]string{
 			"X-Forwarded-For": {withIP},
 			"X-Real-IP":       {withIP},
 		},
 
-		TimestampUTC: time.Now().Unix(),
+		AtTimestampUTC: time.Now().UTC().Unix(),
 	}
 }
 
+// withHost can be host or site name.
 func NewRequests(withHost string, withIPs ...string) shared.Requests {
 	result := make([]shared.Request, len(withIPs))
 

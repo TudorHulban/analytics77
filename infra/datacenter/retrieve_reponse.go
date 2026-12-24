@@ -2,14 +2,15 @@ package datacenter
 
 import (
 	"fmt"
+
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/tudorhulban/analytics77/domain/analytics"
 	"github.com/tudorhulban/analytics77/domain/calendar"
+	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/analytics77/domain/site"
 )
 
@@ -82,7 +83,7 @@ func (dc *DataCenter) PreviousHourRecordsPerSiteAt(nowUTC time.Time) ResponseRec
 		prevDay := int8(previousHourUTC.Day())     //nolint:gosec
 		prevHour := previousHourUTC.Hour()         // TODO: move definition outside loop for lower allocs
 
-		var month *analytics.MonthActive
+		var month *metrics.MonthActive
 
 		switch prevMonth {
 		case int8(dcSite.Data.CalendarMonthCurrentNumber.Load()): //nolint:gosec

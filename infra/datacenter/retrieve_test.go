@@ -17,10 +17,10 @@ func TestSnapshot(t *testing.T) {
 	numSites := 3
 	// recordsPerSite := 5
 
-	sites := make([]site.Site, numSites)
+	sites := make([]*site.Site, numSites)
 
 	for ix := range numSites {
-		sites[ix] = site.Site{
+		sites[ix] = &site.Site{
 			Name:         site.SiteName(fmt.Sprintf("site-%d", ix)),
 			SiteLocation: fixtures.DefaultLocationIANA,
 		}
