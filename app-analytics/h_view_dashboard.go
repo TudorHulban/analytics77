@@ -19,10 +19,10 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 	// 	c.IP(),
 	// )
 
-	fmt.Println(
-		"headers:",
-		c.GetHeaders(),
-	)
+	// fmt.Println(
+	// 	"headers:",
+	// 	c.GetHeaders(),
+	// )
 
 	go a.clientAnalytics.RequestFrom(
 		c.IP(),
@@ -52,7 +52,9 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		URLBtnSync:  WSRouteSync,
 
 		SiteCombo: fragments.ComboSite{
-			Status:      "Active",
+			SelectedValue: a.datacenter.DefaultSiteToPresent,
+			Status:        "Active",
+
 			OptionsSite: inputOptions,
 		},
 
@@ -109,11 +111,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		return c.Send(dsl.RenderFast(p.Build()))
 	}
 
-	// fmt.Println(
-	// 	"handlerPage - active slot:",
-	// 	defaultSiteRegistry.GetActiveSlot().IsZero(),
-	// )
-
 	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(
 		a.datacenter.DefaultSiteToPresent,
 		uint8(defaultSiteRegistry.CalendarMonthCurrentNumber.Load()), //nolint:gosec
@@ -132,17 +129,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard01,
 
 				Metrics: topN.IPs.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value 1",
-				// 		Value: "55",
-				// 	},
-				// 	{
-				// 		Name:  "Value 2",
-				// 		Value: "35",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top ASN",
@@ -150,17 +136,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.ASN.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A32",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B22",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top Countries",
@@ -168,17 +143,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.Countries.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A54",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B34",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top Cities",
@@ -186,17 +150,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.Cities.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A89",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B3",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top URLs",
@@ -204,17 +157,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.URL.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A90",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B89",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top OSs",
@@ -222,17 +164,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.OS.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 			{
 				Title:        "Top Browsers",
@@ -240,17 +171,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.Browsers.AsMetrics(),
-
-				// Metrics: []fragments.Metric{
-				// 	{
-				// 		Name:  "Value A",
-				// 		Value: "15",
-				// 	},
-				// 	{
-				// 		Name:  "Value B",
-				// 		Value: "3",
-				// 	},
-				// },
 			},
 		},
 	}

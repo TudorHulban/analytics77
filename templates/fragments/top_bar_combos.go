@@ -6,6 +6,7 @@ import (
 
 	"github.com/TudorHulban/hxgo/components/inputs"
 	"github.com/TudorHulban/hxgo/dsl"
+	"github.com/tudorhulban/analytics77/domain/site"
 )
 
 type ComboSelectMonth struct {
@@ -158,7 +159,9 @@ func (elem ComboSelectHour) Build() dsl.Node {
 }
 
 type ComboSite struct {
-	Status      string
+	SelectedValue site.SiteName
+	Status        string
+
 	OptionsSite []inputs.Option
 }
 
