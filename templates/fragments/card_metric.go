@@ -20,7 +20,12 @@ func BuildMetric(elem metrics.Metric) dsl.Node {
 				dsl.AttrCSS("font-size:0.5rem;color:var(--accent-primary);"),
 			),
 
-			dsl.Text(elem.Name),
+			dsl.Ternary(
+				len(elem.Name) == 0,
+
+				dsl.Text("Missing Info"),
+				dsl.Text(elem.Name),
+			),
 		),
 
 		dsl.Span(
@@ -61,7 +66,9 @@ func (elem MetricCard) Build() dsl.Node {
 		dsl.Div(
 			dsl.AttrID(elem.CSSID),
 			dsl.Ul(
-				append([]dsl.Node{dsl.AttrClass(_CSSClassCardMetric)}, entries...)...,
+				append(
+					[]dsl.Node{dsl.AttrClass(_CSSClassCardMetric)},
+					entries...)...,
 			),
 		),
 	)
