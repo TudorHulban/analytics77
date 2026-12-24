@@ -19,10 +19,10 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 	// 	c.IP(),
 	// )
 
-	// fmt.Println(
-	// 	"headers:",
-	// 	c.GetHeaders(),
-	// )
+	fmt.Println(
+		"headers:",
+		c.GetHeaders(),
+	)
 
 	go a.clientAnalytics.RequestFrom(
 		c.IP(),

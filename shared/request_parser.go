@@ -78,6 +78,9 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 				req.Header["Sec-Ch-Ua"],
 				req.Header["User-Agent"],
 			),
+			OperatingSystem: getOS(
+				req.Header,
+			),
 
 			ASNOrganization: geoInfo.ASN.Organization,
 			TimestampUTC:    req.AtTimestampUTC,

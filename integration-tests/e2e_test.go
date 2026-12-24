@@ -60,8 +60,8 @@ func TestAnalytics_E2E(t *testing.T) {
 			description: "1. Send single request",
 			inputRequests: shared.Requests{
 				{
-					ToRemoteAddr: "82.77.237.37",
-					FromHost:     "example.com",
+					ToRemoteAddr: "example.com",
+					FromHost:     "82.77.237.37",
 
 					Header:         map[string][]string{"Content-Type": {"application/json"}},
 					AtTimestampUTC: localTime.Unix(),
@@ -74,14 +74,14 @@ func TestAnalytics_E2E(t *testing.T) {
 			description: "2. Send multiple requests in one batch",
 			inputRequests: shared.Requests{
 				{
-					ToRemoteAddr: "82.77.237.38",
-					FromHost:     "api.com",
+					ToRemoteAddr: "api.com",
+					FromHost:     "82.77.237.38",
 
 					AtTimestampUTC: localTime.Unix(),
 				},
 				{
-					ToRemoteAddr: "82.77.237.39",
-					FromHost:     "metrics.com",
+					ToRemoteAddr: "metrics.com",
+					FromHost:     "82.77.237.39",
 
 					AtTimestampUTC: localTime.Unix(),
 				},

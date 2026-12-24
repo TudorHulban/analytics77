@@ -175,6 +175,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 
 		slot.TopIPs.Increment(event.IP, 1)
 		slot.TopBrowsers.Increment(event.Browser, 1)
+		slot.TopOperatingSystems.Increment(event.OperatingSystem, 1)
 		slot.TopASN.Increment(event.ASNOrganization, 1)
 		slot.TopCountries.Increment(event.Country, 1)
 		slot.TopCities.Increment(event.City, 1)

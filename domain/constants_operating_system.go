@@ -7,6 +7,7 @@ const (
 	MacOS
 	Linux
 	Android
+	IOS
 )
 
 func (o OS) String() string {
@@ -19,6 +20,8 @@ func (o OS) String() string {
 		return "Linux"
 	case Android:
 		return "Android"
+	case IOS:
+		return "iOS"
 
 	default:
 		return "Unknown"
