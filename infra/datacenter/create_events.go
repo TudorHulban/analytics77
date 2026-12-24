@@ -179,6 +179,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 		slot.TopASN.Increment(event.ASNOrganization, 1)
 		slot.TopCountries.Increment(event.Country, 1)
 		slot.TopCities.Increment(event.City, 1)
+		slot.TopURLs.Increment(event.Slug, 1)
 	}
 
 	if hasErrors {

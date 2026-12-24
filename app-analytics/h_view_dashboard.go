@@ -7,6 +7,7 @@ import (
 	"github.com/TudorHulban/hxgo/components/inputs"
 	"github.com/TudorHulban/hxgo/dsl"
 	"github.com/gofiber/fiber/v3"
+	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/analytics77/templates/fragments"
 	"github.com/tudorhulban/analytics77/templates/layouts"
 )
@@ -25,8 +26,12 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 	// )
 
 	go a.clientAnalytics.RequestFrom(
-		c.IP(),
-		c.GetHeaders(),
+		&clientanalytics.ParamsRequest{
+			IPRaw: c.IP(),
+			Slug:  "/",
+
+			Header: c.GetHeaders(),
+		},
 	)
 
 	siteNames := a.datacenter.GetSiteNames()
@@ -131,13 +136,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				Metrics: topN.IPs.AsMetrics(),
 			},
 			{
-				Title:        "Top ASN",
-				FAwesomeIcon: "fa-cloud",
-				CSSID:        _CSSIDCard02,
-
-				Metrics: topN.ASN.AsMetrics(),
-			},
-			{
 				Title:        "Top Countries",
 				FAwesomeIcon: "fa-globe",
 				CSSID:        _CSSIDCard02,
@@ -152,11 +150,11 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				Metrics: topN.Cities.AsMetrics(),
 			},
 			{
-				Title:        "Top URLs",
-				FAwesomeIcon: "fa-link",
+				Title:        "Top ASN",
+				FAwesomeIcon: "fa-cloud",
 				CSSID:        _CSSIDCard02,
 
-				Metrics: topN.URL.AsMetrics(),
+				Metrics: topN.ASN.AsMetrics(),
 			},
 			{
 				Title:        "Top OSs",
@@ -171,6 +169,13 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 				CSSID:        _CSSIDCard02,
 
 				Metrics: topN.Browsers.AsMetrics(),
+			},
+			{
+				Title:        "Top URLs",
+				FAwesomeIcon: "fa-link",
+				CSSID:        _CSSIDCard02,
+
+				Metrics: topN.URL.AsMetrics(),
 			},
 		},
 	}

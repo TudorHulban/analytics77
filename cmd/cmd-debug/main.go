@@ -84,7 +84,11 @@ func main() {
 		)
 	}
 
-	if errTransmit := clientAnalytics.RequestFrom(ip.String(), nil); errTransmit != nil {
+	if errTransmit := clientAnalytics.RequestFrom(
+		&clientanalytics.ParamsRequest{
+			IPRaw: ipRaw,
+		},
+	); errTransmit != nil {
 		fmt.Printf(
 			"error encoding request: %s\n",
 			errTransmit.Error(),

@@ -3,6 +3,7 @@ package clientanalytics
 import (
 	"encoding/gob"
 	"net"
+	"net/http"
 	"time"
 
 	"github.com/tudorhulban/analytics77/infra"
@@ -47,8 +48,15 @@ func NewClientAnalytics(forSiteName string, transport infra.ITransport) (*Client
 		nil
 }
 
-func (client *ClientAnalytics) RequestFrom(ipRaw string, withHeader map[string][]string) error {
-	ip := net.ParseIP(ipRaw)
+type ParamsRequest struct {
+	Header http.Header
+
+	IPRaw string
+	Slug  string
+}
+
+func (client *ClientAnalytics) RequestFrom(params *ParamsRequest) error {
+	ip := net.ParseIP(params.IPRaw)
 	if ip == nil {
 		return hxerrors.ErrNilInput{
 			InputName: "ipRaw",
@@ -60,9 +68,12 @@ func (client *ClientAnalytics) RequestFrom(ipRaw string, withHeader map[string][
 		Encode(
 			[]shared.Request{
 				{
-					Header:         withHeader,
-					ToRemoteAddr:   client.siteName,
-					FromHost:       ip.String(),
+					Header: params.Header,
+
+					ToRemoteAddr: client.siteName,
+					FromHost:     ip.String(),
+					Slug:         params.Slug,
+
 					AtTimestampUTC: time.Now().UTC().Unix(),
 				},
 			},

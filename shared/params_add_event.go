@@ -25,6 +25,8 @@ type ParamsAddEvent struct {
 	IP              string
 	ASNOrganization string
 
+	Slug string
+
 	TimestampUTC int64 // if ingestion time missing processing time would be used.
 
 	Browser         domain.Browser

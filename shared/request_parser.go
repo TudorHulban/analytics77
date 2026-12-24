@@ -16,6 +16,7 @@ type Request struct {
 
 	ToRemoteAddr string
 	FromHost     string
+	Slug         string
 
 	AtTimestampUTC int64
 }
@@ -74,6 +75,8 @@ func (req Request) AsParamsAddEvent(geo *sgeo.ServiceGeo) (*ParamsAddEvent, erro
 			City:    geoInfo.Location.City,
 
 			IP: ip.String(),
+
+			Slug: req.Slug,
 			Browser: getBrowser(
 				req.Header["Sec-Ch-Ua"],
 				req.Header["User-Agent"],
