@@ -175,6 +175,7 @@ func (elem *ComboSite) Build() dsl.Node {
 		inputs.InputSelect{
 			CSSDivID: "siteSelector",
 
+			SelectedValue: string(elem.SelectedValue),
 			SelectOptions: elem.OptionsSite,
 		}.
 			Build(),
