@@ -28,6 +28,8 @@ func ForwardAnalytics(r *http.Request, encoder *gob.Encoder) error {
 }
 
 func TestRequest_AsParamsAddEvent(t *testing.T) {
+	siteName := "some-site.eu"
+
 	serviceStorage, errCrServiceStorage := sstorage.NewServiceStorage(t.TempDir())
 	require.NoError(t, errCrServiceStorage)
 	require.NotNil(t, serviceStorage)
@@ -63,6 +65,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 			name: "1. No Error - Request timestamp is zero.",
 			request: Request{
 				ToRemoteAddr: "127.0.0.1:8080",
+				FromHost:     "127.0.0.1",
 			},
 
 			wantError: false,
@@ -72,23 +75,30 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 			errContains: "AsParamsAddEvent - passed ServiceGeo is nil",
 			request: Request{
 				ToRemoteAddr: "127.0.0.1:8080",
+				FromHost:     "127.0.0.1",
 			},
 
 			skipServiceGeo: true,
 			wantError:      true,
 		},
 		{
-			name:    "3. Error - Invalid IP Address",
-			request: Request{ToRemoteAddr: "not-an-ip-address"},
+			name: "3. Error - Invalid IP Address",
+			request: Request{
+				ToRemoteAddr: siteName,
+				FromHost:     "not-an-ip-address",
+			},
 
 			wantError: true, // Should fail at netip.ParseAddr
 		},
 		{
 			name: "4. Happy Path - Chrome User Agent and Valid Parse",
 			request: Request{
-				ToRemoteAddr:   "82.77.237.37:53",
-				FromHost:       "some-site.eu",
-				Header:         map[string][]string{"User-Agent": {"Mozilla/5.0 Chrome/120.0.0.0"}},
+				ToRemoteAddr: siteName,
+				FromHost:     "82.77.237.37:53",
+
+				Header: map[string][]string{
+					"User-Agent": {"Mozilla/5.0 Chrome/120.0.0.0"},
+				},
 				AtTimestampUTC: 1717500000,
 			},
 
@@ -98,7 +108,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 				t.Helper()
 
 				assert.Equal(t,
-					"some-site.eu",
+					siteName,
 					res.SiteKey,
 				)
 				assert.NotZero(t, res.Country)
@@ -121,8 +131,12 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "5. Happy Path - Safari User Agent Fallback (No Chrome)",
 			request: Request{
-				ToRemoteAddr: "82.77.237.38",
-				Header:       map[string][]string{"User-Agent": {"Mozilla/5.0 Safari/605.1.15"}},
+				ToRemoteAddr: siteName,
+				FromHost:     "127.0.0.1",
+
+				Header: map[string][]string{
+					"User-Agent": {"Mozilla/5.0 Safari/605.1.15"},
+				},
 			},
 
 			wantError: false,
@@ -131,7 +145,7 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 				t.Helper()
 
 				assert.Equal(t,
-					"82.77.237.38",
+					siteName,
 					res.SiteKey,
 					"should failback to IP",
 				)
@@ -141,8 +155,12 @@ func TestRequest_AsParamsAddEvent(t *testing.T) {
 		{
 			name: "6. Happy Path - Unknown Browser Default",
 			request: Request{
-				ToRemoteAddr: "127.0.0.1",
-				Header:       map[string][]string{"User-Agent": {"Curl/7.81.0"}},
+				ToRemoteAddr: siteName,
+				FromHost:     "127.0.0.1",
+
+				Header: map[string][]string{
+					"User-Agent": {"Curl/7.81.0"},
+				},
 			},
 
 			wantError: false,
