@@ -1,9 +1,6 @@
 package datacenter
 
 import (
-	"fmt"
-	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -23,9 +20,11 @@ type DataCenter struct {
 	data map[site.SiteName]*DCSite
 
 	// used in case of automatic site creation.
-	defaultTimeNow       func() time.Time
-	defaultIANALocation  string
-	DefaultSiteToPresent site.SiteName // TODO: add user option
+	defaultTimeNow func() time.Time
+
+	DefaultIANALocation string `json:"default_iana_location"`
+	// TODO: add user option
+	DefaultSiteToPresent site.SiteName `json:"default_site_to_present"`
 
 	mu sync.RWMutex
 }
@@ -60,7 +59,7 @@ func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
 	result := DataCenter{
 		data: map[site.SiteName]*DCSite{},
 
-		defaultIANALocation:  params.DefaultIANALocation,
+		DefaultIANALocation:  params.DefaultIANALocation,
 		defaultTimeNow:       params.DefaultTimeNow,
 		DefaultSiteToPresent: defaultSite,
 	}
@@ -109,45 +108,4 @@ func (dc *DataCenter) Advance(sites ...site.Site) {
 			dcSite.Data.Advance()
 		}
 	}
-}
-
-func (dc *DataCenter) String() string {
-	dc.mu.RLock()
-	defer dc.mu.RUnlock()
-
-	var b strings.Builder
-
-	fmt.Fprintf(
-		&b,
-		"DataCenter: %d registr%s\n",
-
-		len(dc.data),
-		func() string {
-			if len(dc.data) == 1 {
-				return "y"
-			}
-
-			return "ies"
-		}(),
-	)
-
-	keys := make([]site.SiteName, 0, len(dc.data))
-
-	for dcSiteName := range dc.data {
-		keys = append(keys, dcSiteName)
-	}
-
-	slices.Sort(keys)
-
-	for _, siteName := range keys {
-		fmt.Fprintf(&b, "\n[%s]\n", siteName)
-
-		fmt.Fprintf(
-			&b,
-			"\n[%s]\n",
-			dc.data[siteName].Site.Name,
-		)
-	}
-
-	return b.String()
 }

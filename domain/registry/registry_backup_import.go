@@ -102,39 +102,94 @@ func parseMetaField[T any](raw string, prefix, sep string, parseVal func(string)
 	return out, nil
 }
 
-func parseBucketLine(version, line string, lineNum int) (parsedBucket, error) {
+func parseBucketLine(siteName, version, line string, lineNum int) (parsedBucket, error) {
 	fields := strings.Split(line, fieldSep)
-	if len(fields) != bucketFieldCount {
-		return parsedBucket{}, fmt.Errorf("line %d: expected %d pipe-separated fields, got %d", lineNum, bucketFieldCount, len(fields))
+
+	offset := 0
+	if siteName != "" {
+		offset = 1
 	}
 
-	if fields[0] != version {
-		return parsedBucket{}, fmt.Errorf("line %d: unsupported version %q", lineNum, fields[0])
+	expectedFields := bucketFieldCount + offset
+	if len(fields) != expectedFields {
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: expected %d pipe-separated fields, got %d",
+				lineNum,
+				expectedFields,
+				len(fields),
+			)
 	}
 
-	year, err := strconv.Atoi(fields[1])
+	if siteName != "" {
+		if fields[0] != siteName {
+			return parsedBucket{},
+				fmt.Errorf(
+					"line %d: unsupported siteName %q",
+					lineNum,
+					fields[0],
+				)
+		}
+	}
+
+	if fields[offset] != version {
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: unsupported version %q",
+				lineNum,
+				fields[offset],
+			)
+	}
+
+	year, err := strconv.Atoi(fields[offset+1])
 	if err != nil || year < 1970 || year > 9999 {
-		return parsedBucket{}, fmt.Errorf("line %d: invalid year %q", lineNum, fields[1])
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: invalid year %q",
+				lineNum,
+				fields[offset+1],
+			)
 	}
 
-	month, err := strconv.Atoi(fields[2])
+	month, err := strconv.Atoi(fields[offset+2])
 	if err != nil || month < 1 || month > 12 {
-		return parsedBucket{}, fmt.Errorf("line %d: invalid month %q", lineNum, fields[2])
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: invalid month %q",
+				lineNum,
+				fields[offset+2],
+			)
 	}
 
-	day, err := strconv.Atoi(fields[3])
+	day, err := strconv.Atoi(fields[offset+3])
 	if err != nil || day < 0 || day >= 31 {
-		return parsedBucket{}, fmt.Errorf("line %d: invalid day %q", lineNum, fields[3])
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: invalid day %q",
+				lineNum,
+				fields[offset+3],
+			)
 	}
 
-	hour, err := strconv.Atoi(fields[4])
+	hour, err := strconv.Atoi(fields[offset+4])
 	if err != nil || hour < 0 || hour >= 24 {
-		return parsedBucket{}, fmt.Errorf("line %d: invalid hour %q", lineNum, fields[4])
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: invalid hour %q",
+				lineNum,
+				fields[offset+4],
+			)
 	}
 
-	records64, err := strconv.ParseUint(fields[5], 10, 32)
+	records64, err := strconv.ParseUint(fields[offset+5], 10, 32)
 	if err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: invalid records count %q: %w", lineNum, fields[5], err)
+		return parsedBucket{},
+			fmt.Errorf(
+				"line %d: invalid records count %q: %w",
+				lineNum,
+				fields[offset+5],
+				err,
+			)
 	}
 
 	b := parsedBucket{
@@ -145,40 +200,52 @@ func parseBucketLine(version, line string, lineNum int) (parsedBucket, error) {
 		records: uint32(records64),
 	}
 
-	if b.ips, err = parseMetaField(fields[6], "ips", entrySep, parseString); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.ips, err = parseMetaField(fields[offset+6], "ips", entrySep, parseString); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.asn, err = parseMetaField(fields[7], "asn", entrySep, parseString); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.asn, err = parseMetaField(fields[offset+7], "asn", entrySep, parseString); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.countries, err = parseMetaField(fields[8], "countries", entrySep, parseString); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.countries, err = parseMetaField(fields[offset+8], "countries", entrySep, parseString); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.cities, err = parseMetaField(fields[9], "cities", entrySep, parseString); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.cities, err = parseMetaField(fields[offset+9], "cities", entrySep, parseString); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.urls, err = parseMetaField(fields[10], "urls", urlEntrySep, parseString); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.urls, err = parseMetaField(fields[offset+10], "urls", urlEntrySep, parseString); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.osList, err = parseMetaField(fields[11], "os", entrySep, parseOS); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.osList, err = parseMetaField(fields[offset+11], "os", entrySep, parseOS); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
-	if b.browsers, err = parseMetaField(fields[12], "browsers", entrySep, parseBrowser); err != nil {
-		return parsedBucket{}, fmt.Errorf("line %d: %w", lineNum, err)
+	if b.browsers, err = parseMetaField(fields[offset+12], "browsers", entrySep, parseBrowser); err != nil {
+		return parsedBucket{},
+			fmt.Errorf("line %d: %w", lineNum, err)
 	}
 
 	return b, nil
 }
 
+type ParamsNewRegistryFromExport struct {
+	SiteName string
+	Version  string
+}
+
 // NewRegistryFromExport builds and populates a Registry from a backup stream
 // written by Export. See the layout comment in registry_backup_export.go.
-func NewRegistryFromExport(version string, r io.Reader) (*Registry, error) {
+func NewRegistryFromExport(params *ParamsNewRegistryFromExport, r io.Reader) (*Registry, error) {
 	scanner := bufio.NewScanner(r)
 	// Raise buffer limit in case a single hourly bucket has many top entries.
 	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
@@ -198,7 +265,7 @@ func NewRegistryFromExport(version string, r io.Reader) (*Registry, error) {
 			continue
 		}
 
-		b, err := parseBucketLine(version, line, lineNum)
+		b, err := parseBucketLine(params.SiteName, params.Version, line, lineNum)
 		if err != nil {
 			return nil, err
 		}
