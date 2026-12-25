@@ -67,7 +67,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	var buf bytes.Buffer
 
 	require.NoError(t,
-		registry.Export(backupVersion, &buf),
+		registry.Export("", backupVersion, &buf),
 		"Export failed",
 	)
 
@@ -225,7 +225,11 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 		)
 	}
 
-	registryImported, errCrR := NewRegistryFromExport(backupVersion, bytes.NewReader(buf.Bytes()))
+	registryImported, errCrR := NewRegistryFromExport(&ParamsNewRegistryFromExport{
+		Version: backupVersion,
+	},
+		bytes.NewReader(buf.Bytes()),
+	)
 	require.NoError(t,
 		errCrR,
 		"NewRegistryFromExport failed",
@@ -234,7 +238,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	var reExportBuf bytes.Buffer
 
 	require.NoError(t,
-		registryImported.Export(backupVersion, &reExportBuf),
+		registryImported.Export("", backupVersion, &reExportBuf),
 	)
 
 	require.True(t,

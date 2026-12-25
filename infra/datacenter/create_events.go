@@ -102,7 +102,7 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 			dcSite = &DCSite{
 				Site: site.Site{
 					Name:         forSiteName,
-					SiteLocation: dc.defaultIANALocation,
+					SiteLocation: dc.DefaultIANALocation,
 				},
 				Data: registry.NewRegistry(
 					int8(dc.defaultTimeNow().Month()), //nolint:gosec
