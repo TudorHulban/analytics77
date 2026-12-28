@@ -339,7 +339,7 @@ func parseOS(s string) (domain.OS, error) {
 	osVal := domain.OS(v)
 
 	switch osVal {
-	case domain.Windows, domain.MacOS, domain.Linux, domain.Android:
+	case domain.Windows, domain.MacOS, domain.Linux, domain.Android, domain.IOS:
 		return osVal, nil
 
 	default:

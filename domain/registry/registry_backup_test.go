@@ -47,15 +47,19 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 	slotA[0][0].TopURLs.Increment(link1, 1)
 	slotA[0][0].TopURLs.Increment(link2, 1)
 	slotA[0][0].TopURLs.Increment(link3, 1)
+	slotA[0][0].TopOperatingSystems.Increment(domain.Linux, 1)
+	slotA[0][0].TopBrowsers.Increment(domain.Brave, 1)
 
 	slotA[5][12].RecordsPerPeriod.Store(1)
 	slotA[5][12].TopIPs.Increment("1.1.1.1", 7)
 	slotA[5][12].TopIPs.Increment("8.8.8.8", 4)
 	slotA[5][12].TopCountries.Increment("US", 5)
+	slotA[5][12].TopBrowsers.Increment(domain.Brave, 1)
 
 	// Slot B (initial active slot)
 	slotB := registry.GetActiveSlot()
 	slotB[8][2].RecordsPerPeriod.Store(4)
+	slotB[8][2].TopOperatingSystems.Increment(domain.Linux, 1)
 
 	// Advance so a 3rd slot becomes active while slotB becomes previous and slotA stays older
 	registry.Advance()
@@ -165,8 +169,8 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 			"countries=RO:2",
 			"cities=",
 			"urls="+urlEntries(link1+":1", link2+":1", link3+":1"),
-			"os=",
-			"browsers=",
+			"os=3:1",
+			"browsers=6:1",
 		),
 		key(ymA, "5", "12"): key(ymA, "5", "12") + fieldsLine(
 			"",
@@ -177,7 +181,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 			"cities=",
 			"urls=",
 			"os=",
-			"browsers=",
+			"browsers=6:1",
 		),
 		key(ymB, "8", "2"): key(ymB, "8", "2") + fieldsLine(
 			"",
@@ -187,7 +191,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 			"countries=",
 			"cities=",
 			"urls=",
-			"os=",
+			"os=3:1",
 			"browsers=",
 		),
 		key(ymC, "1", "14"): key(ymC, "1", "14") + fieldsLine(
