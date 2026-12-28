@@ -1,7 +1,8 @@
 package integrationtests
 
 import (
-	"os"
+	"bytes"
+	"fmt"
 	"testing"
 	"time"
 
@@ -68,8 +69,20 @@ func TestDatacenter_Export_Import(t *testing.T) {
 		dc.AddEvents(&request2),
 	)
 
+	var buf bytes.Buffer
+
 	dc.ExportFull(
 		t.Name(),
-		os.Stdout,
+		&buf,
+	)
+
+	fmt.Println(buf.String())
+
+	var dcFromImport datacenter.DataCenter
+
+	datacenter.WithTimeNowUTC()(&dcFromImport)
+
+	require.NoError(t,
+		dcFromImport.ImportConfig(&buf),
 	)
 }

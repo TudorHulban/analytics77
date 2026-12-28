@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/site"
 )
 
@@ -33,7 +34,7 @@ func (dc *DataCenter) ExportSites(version string, w io.Writer) error {
 
 	for _, dcSite := range dc.data {
 		if errExport := dcSite.Data.Export(
-			dcSite.Site.String(),
+			string(dcSite.Site.Name)+domain.FieldSeparator+dcSite.Site.SiteLocation,
 			version,
 			w,
 		); errExport != nil {

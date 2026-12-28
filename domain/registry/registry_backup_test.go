@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain"
 	"github.com/tudorhulban/analytics77/domain/metrics"
 	"github.com/tudorhulban/hxhelpers"
 )
@@ -23,7 +24,7 @@ const (
 
 // fieldsLine joins fields the way Export does.
 func fieldsLine(fields ...string) string {
-	return strings.Join(fields, fieldSep)
+	return strings.Join(fields, domain.FieldSeparator)
 }
 
 // entries joins ','-separated meta entries; urlEntries joins urls entries.
@@ -152,7 +153,7 @@ func TestRegistry_ExportAndImport(t *testing.T) {
 
 	// ymX is "<year>|<month>".
 	key := func(ym string, day, hour string) string {
-		return backupVersion + fieldSep + ym + fieldSep + day + fieldSep + hour
+		return backupVersion + domain.FieldSeparator + ym + domain.FieldSeparator + day + domain.FieldSeparator + hour
 	}
 
 	want := map[string]string{

@@ -103,7 +103,7 @@ func parseMetaField[T any](raw string, prefix, sep string, parseVal func(string)
 }
 
 func parseBucketLine(siteName, version, line string, lineNum int) (parsedBucket, error) {
-	fields := strings.Split(line, fieldSep)
+	fields := strings.Split(line, domain.FieldSeparator)
 
 	offset := 0
 	if siteName != "" {

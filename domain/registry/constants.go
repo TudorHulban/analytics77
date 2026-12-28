@@ -11,7 +11,6 @@ const (
 )
 
 const (
-	fieldSep    = "|"
 	entrySep    = ","
 	urlEntrySep = "\t"
 

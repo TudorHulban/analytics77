@@ -11,8 +11,9 @@ import (
 
 func (dc *DataCenter) ImportConfig(r io.Reader) error {
 	var payload struct {
-		DefaultIANALocation  string        `json:"default_iana_location"`
-		DefaultSiteToPresent site.SiteName `json:"default_site_to_present"`
+		DefaultIANALocation  string          `json:"default_iana_location"`
+		DefaultSiteToPresent site.SiteName   `json:"default_site_to_present"`
+		SiteNames            []site.SiteName `json:"site_names"`
 	}
 
 	if errDecode := json.NewDecoder(r).Decode(&payload); errDecode != nil {
@@ -38,6 +39,16 @@ func (dc *DataCenter) ImportConfig(r io.Reader) error {
 
 	if dc.data == nil {
 		dc.data = make(map[site.SiteName]*DCSite)
+	}
+
+	for _, siteName := range payload.SiteNames {
+		if errAddSite := dc.AddSite(
+			site.Site{
+				Name: siteName,
+			},
+		); errAddSite != nil {
+			return errAddSite
+		}
 	}
 
 	return nil

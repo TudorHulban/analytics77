@@ -69,7 +69,7 @@ func (r *Registry) Export(siteName, version string, w io.Writer) error {
 
 				if len(siteName) > 0 {
 					buf = append(buf, siteName...)
-					buf = append(buf, fieldSep...)
+					buf = append(buf, domain.FieldSeparator...)
 				}
 
 				buf = append(buf, version...)
@@ -78,7 +78,7 @@ func (r *Registry) Export(siteName, version string, w io.Writer) error {
 				buf = appendIntField(buf, day)
 				buf = appendIntField(buf, hour)
 
-				buf = append(buf, fieldSep...)
+				buf = append(buf, domain.FieldSeparator...)
 				buf = strconv.AppendUint(buf, uint64(bucket.RecordsPerPeriod.Load()), 10)
 
 				var errMeta error
@@ -113,7 +113,7 @@ func (r *Registry) Export(siteName, version string, w io.Writer) error {
 // Empty-string and zero-value keys are valid and exported; slots that were
 // never filled have a nil name pointer and are skipped.
 func appendMetaField[T comparable](dst []byte, name, sep string, m *metrics.MetaActive[T], appendKey func([]byte, T) ([]byte, error)) ([]byte, error) {
-	dst = append(dst, fieldSep...)
+	dst = append(dst, domain.FieldSeparator...)
 	dst = append(dst, name...)
 	dst = append(dst, '=')
 
@@ -205,7 +205,7 @@ func appendBucketMeta(dst []byte, b *metrics.MetricActive) ([]byte, error) {
 }
 
 func appendIntField(dst []byte, v int) []byte {
-	dst = append(dst, fieldSep...)
+	dst = append(dst, domain.FieldSeparator...)
 
 	return strconv.AppendInt(dst, int64(v), 10)
 }

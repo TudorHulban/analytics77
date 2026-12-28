@@ -37,7 +37,7 @@ type ParamsNewDataCenter struct {
 	Sites []*site.Site
 }
 
-func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
+func NewDataCenter(params ParamsNewDataCenter, options ...Option) (*DataCenter, error) {
 	if len(params.DefaultIANALocation) == 0 {
 		params.DefaultIANALocation = fixtures.DefaultLocationIANA
 	}
@@ -62,6 +62,12 @@ func NewDataCenter(params ParamsNewDataCenter) (*DataCenter, error) {
 		DefaultIANALocation:  params.DefaultIANALocation,
 		defaultTimeNow:       params.DefaultTimeNow,
 		DefaultSiteToPresent: defaultSite,
+	}
+
+	for _, option := range options {
+		if option != nil {
+			option(&result)
+		}
 	}
 
 	for _, item := range params.Sites {
