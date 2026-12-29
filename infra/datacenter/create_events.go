@@ -112,7 +112,6 @@ func (dc *DataCenter) AddEvents(events ...*shared.ParamsAddEvent) []error {
 			dc.data[forSiteName] = dcSite
 		}
 
-		// TODO: test case for new site.
 		evTime := hxhelpers.Ternary(
 			event.TimestampUTC == 0,
 

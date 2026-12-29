@@ -14,7 +14,7 @@ import (
 
 // Backup line layout (one line per non-empty hourly bucket):
 //
-//	site-name|v3|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=u1:1<TAB>u2:1|os=...|browsers=...
+//	site-name|IANA location|v3|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=u1:1<TAB>u2:1|os=...|browsers=...
 //
 // Fields are separated by '|' and entries by ','.
 // The urls field is the one exception: its entries are separated by TAB, because commas are common in
@@ -153,7 +153,11 @@ func appendCheckedKey(dst []byte, s, reserved string) ([]byte, error) {
 }
 
 func appendStringKey(dst []byte, s string) ([]byte, error) {
-	return appendCheckedKey(dst, s, reservedChars)
+	return appendCheckedKey(
+		dst,
+		strings.NewReplacer(",", "", "|", "").Replace(s),
+		reservedChars,
+	)
 }
 
 func appendURLKey(dst []byte, s string) ([]byte, error) {

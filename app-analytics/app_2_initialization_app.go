@@ -14,6 +14,7 @@ import (
 	"github.com/tudorhulban/analytics77/cmd"
 	"github.com/tudorhulban/analytics77/domain/site"
 	"github.com/tudorhulban/analytics77/fixtures"
+	"github.com/tudorhulban/analytics77/helpers"
 	"github.com/tudorhulban/analytics77/infra/datacenter"
 	transporttcp "github.com/tudorhulban/analytics77/infra/transport-tcp"
 	"github.com/tudorhulban/analytics77/services/sanalytics"
@@ -34,6 +35,8 @@ type ParamsInitializeApp struct {
 
 	KeyGeolocationAPI string
 	PathLogFile       string
+
+	PathBackup string // if not zero create datacenter from backup.
 
 	Sites []*site.Site
 }
@@ -149,34 +152,67 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		)
 	}
 
-	dataCenter, errCrDatacenter := datacenter.NewDataCenter(
-		datacenter.ParamsNewDataCenter{
-			DefaultIANALocation: fixtures.DefaultLocationIANA,
-			DefaultSiteToPresent: hxhelpers.
-				TernaryLazy(
-					len(params.Sites) > 0,
+	var dataCenter *datacenter.DataCenter
 
-					func() string {
-						return string(params.Sites[0].Name)
-					},
-					func() string {
-						return ""
-					},
-				),
+	if len(params.PathBackup) == 0 {
+		var errCrDatacenter error
 
-			Sites: params.Sites,
-		},
-	)
-	if errCrDatacenter != nil {
-		fmt.Fprintf(
-			piers.Writer,
-			"error InitializeApp - create datacenter: %s\n",
-			errCrDatacenter.Error(),
+		dataCenter, errCrDatacenter = datacenter.NewDataCenter(
+			datacenter.ParamsNewDataCenter{
+				DefaultIANALocation: fixtures.DefaultLocationIANA,
+				DefaultSiteToPresent: hxhelpers.
+					TernaryLazy(
+						len(params.Sites) > 0,
+
+						func() string {
+							return string(params.Sites[0].Name)
+						},
+						func() string {
+							return ""
+						},
+					),
+
+				Sites: params.Sites,
+			},
 		)
+		if errCrDatacenter != nil {
+			fmt.Fprintf(
+				piers.Writer,
+				"error InitializeApp - create datacenter: %s\n",
+				errCrDatacenter.Error(),
+			)
 
-		piers.FuncExit(
-			hxerrors.OSExitForPersistenceIssues,
-		)
+			piers.FuncExit(
+				hxerrors.OSExitForPersistenceIssues,
+			)
+		}
+	} else {
+		datacenter.WithTimeNowUTC()(dataCenter)
+
+		reader, errCr := helpers.ReaderFromPath(params.PathBackup)
+		if errCr != nil {
+			fmt.Fprintf(
+				piers.Writer,
+				"error InitializeApp - backup read: %s\n",
+				errCr.Error(),
+			)
+
+			piers.FuncExit(
+				hxerrors.OSExitForFileOperationsIssues,
+			)
+		}
+
+		if errImport := dataCenter.Import(reader); errImport != nil {
+			fmt.Fprintf(
+				piers.Writer,
+				"error InitializeApp - import backup: %s\n",
+				errImport.Error(),
+			)
+
+			piers.FuncExit(
+				hxerrors.OSExitForFileOperationsIssues,
+			)
+		}
 	}
 
 	serviceAnalytics, errCrServiceAnalytics := sanalytics.NewServiceAnalytics(

@@ -31,6 +31,12 @@ func main() {
 		)
 	}
 
+	var pathBackup string
+
+	if len(os.Args) > 1 {
+		pathBackup = os.Args[1]
+	}
+
 	app := appanalytics.InitializeApp(
 		&appanalytics.ParamsInitializeApp{
 			ConfigPortRPC:  configuration.PortRPC,
@@ -39,6 +45,7 @@ func main() {
 			PathFilesPublic: cmd.PublicFolder,
 			PathLogFile:     configuration.PathLogFile,
 			PathStorage:     configuration.PathStorage,
+			PathBackup:      pathBackup,
 
 			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
 
