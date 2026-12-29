@@ -187,7 +187,9 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			)
 		}
 	} else {
-		datacenter.WithTimeNowUTC()(dataCenter)
+		var loaded datacenter.DataCenter
+
+		datacenter.WithTimeNowUTC()(&loaded)
 
 		reader, errCr := helpers.ReaderFromPath(params.PathBackup)
 		if errCr != nil {
@@ -213,6 +215,8 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 				hxerrors.OSExitForFileOperationsIssues,
 			)
 		}
+
+		dataCenter = &loaded
 	}
 
 	serviceAnalytics, errCrServiceAnalytics := sanalytics.NewServiceAnalytics(

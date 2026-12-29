@@ -330,34 +330,53 @@ func applyMetaEntries[T comparable](m *metrics.MetaActive[T], entries []metaEntr
 }
 
 func parseOS(s string) (domain.OS, error) {
-	v, err := strconv.ParseUint(s, 10, 8)
-	if err != nil {
+	value, errParse := strconv.ParseUint(s, 10, 8)
+	if errParse != nil {
 		return 0,
-			fmt.Errorf("invalid OS value %q: %w", s, err)
+			fmt.Errorf(
+				"invalid OS value %q: %w",
+
+				s,
+				errParse,
+			)
 	}
 
-	osVal := domain.OS(v)
+	valueOS := domain.OS(value)
 
-	switch osVal {
+	switch valueOS {
+	case 0:
+		return 0, nil
+
 	case domain.Windows, domain.MacOS, domain.Linux, domain.Android, domain.IOS:
-		return osVal, nil
+		return valueOS, nil
 
 	default:
 		return 0,
-			fmt.Errorf("unknown OS enum value %d", v)
+			fmt.Errorf(
+				"unknown OS enum value %d",
+				value,
+			)
 	}
 }
 
 func parseBrowser(s string) (domain.Browser, error) {
-	v, err := strconv.ParseUint(s, 10, 8)
-	if err != nil {
+	value, errParse := strconv.ParseUint(s, 10, 8)
+	if errParse != nil {
 		return 0,
-			fmt.Errorf("invalid Browser value %q: %w", s, err)
+			fmt.Errorf(
+				"invalid Browser value %q: %w",
+
+				s,
+				errParse,
+			)
 	}
 
-	bVal := domain.Browser(v)
+	valueBrowser := domain.Browser(value)
 
-	switch bVal {
+	switch valueBrowser {
+	case 0:
+		return 0, nil
+
 	case domain.Chrome,
 		domain.Safari,
 		domain.Edge,
@@ -365,10 +384,10 @@ func parseBrowser(s string) (domain.Browser, error) {
 		domain.Opera,
 		domain.Brave,
 		domain.SamsungInternet:
-		return bVal, nil
+		return valueBrowser, nil
 
 	default:
 		return 0,
-			fmt.Errorf("unknown Browser enum value %d", v)
+			fmt.Errorf("unknown Browser enum value %d", value)
 	}
 }
