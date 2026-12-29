@@ -283,7 +283,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 
 		fnFreeResources: fnCloseLogging,
 
-		datacenter: dataCenter,
+		Datacenter: dataCenter,
 
 		portHTTP: params.ConfigPortHTTP,
 	}

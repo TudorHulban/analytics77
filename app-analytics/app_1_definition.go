@@ -22,7 +22,7 @@ type App struct {
 
 	fnFreeResources func()
 
-	datacenter *datacenter.DataCenter
+	Datacenter *datacenter.DataCenter
 
 	portHTTP string
 }
