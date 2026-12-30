@@ -34,7 +34,7 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		},
 	)
 
-	siteNames := a.datacenter.GetSiteNames()
+	siteNames := a.Datacenter.GetSiteNames()
 
 	a.serviceLogging.Logger.Debugf(
 		"handlerPage - number of siteNames:",
@@ -57,7 +57,7 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		URLBtnSync:  WSRouteSync,
 
 		SiteCombo: fragments.ComboSite{
-			SelectedValue: a.datacenter.DefaultSiteToPresent,
+			SelectedValue: a.Datacenter.DefaultSiteToPresent,
 			Status:        "Active",
 
 			OptionsSite: inputOptions,
@@ -94,7 +94,7 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 		},
 	}
 
-	defaultSiteRegistry, exists := a.datacenter.GetRegistry(a.datacenter.DefaultSiteToPresent)
+	defaultSiteRegistry, exists := a.Datacenter.GetRegistry(a.Datacenter.DefaultSiteToPresent)
 	if !exists {
 		p := layouts.Page{
 			Title:       "Dashboard",
@@ -117,7 +117,7 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 	}
 
 	topN, errRetrieveTopN := a.serviceAnalytics.TopNForMonth(
-		a.datacenter.DefaultSiteToPresent,
+		a.Datacenter.DefaultSiteToPresent,
 		uint8(defaultSiteRegistry.CalendarMonthCurrentNumber.Load()), //nolint:gosec
 	)
 	if errRetrieveTopN != nil {

@@ -14,7 +14,7 @@ import (
 
 // Backup line layout (one line per non-empty hourly bucket):
 //
-//	v3|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=u1:1<TAB>u2:1|os=...|browsers=...
+//	site-name|IANA location|v3|<year>|<month>|<day>|<hour>|<records>|ips=a:1,b:2|asn=...|countries=...|cities=...|urls=u1:1<TAB>u2:1|os=...|browsers=...
 //
 // Fields are separated by '|' and entries by ','.
 // The urls field is the one exception: its entries are separated by TAB, because commas are common in
@@ -28,7 +28,7 @@ import (
 
 // Export writes non-empty hourly buckets across active month slots.
 // See the layout comment above for the line format.
-func (r *Registry) Export(version string, w io.Writer) error {
+func (r *Registry) Export(siteName, version string, w io.Writer) error {
 	r.muAdvance.Lock()
 	defer r.muAdvance.Unlock()
 
@@ -65,13 +65,20 @@ func (r *Registry) Export(version string, w io.Writer) error {
 					continue
 				}
 
-				buf = append(buf[:0], []byte(version)...)
+				buf = buf[:0]
+
+				if len(siteName) > 0 {
+					buf = append(buf, siteName...)
+					buf = append(buf, domain.FieldSeparator...)
+				}
+
+				buf = append(buf, version...)
 				buf = appendIntField(buf, year)
 				buf = appendIntField(buf, month)
 				buf = appendIntField(buf, day)
 				buf = appendIntField(buf, hour)
 
-				buf = append(buf, fieldSep...)
+				buf = append(buf, domain.FieldSeparator...)
 				buf = strconv.AppendUint(buf, uint64(bucket.RecordsPerPeriod.Load()), 10)
 
 				var errMeta error
@@ -106,7 +113,7 @@ func (r *Registry) Export(version string, w io.Writer) error {
 // Empty-string and zero-value keys are valid and exported; slots that were
 // never filled have a nil name pointer and are skipped.
 func appendMetaField[T comparable](dst []byte, name, sep string, m *metrics.MetaActive[T], appendKey func([]byte, T) ([]byte, error)) ([]byte, error) {
-	dst = append(dst, fieldSep...)
+	dst = append(dst, domain.FieldSeparator...)
 	dst = append(dst, name...)
 	dst = append(dst, '=')
 
@@ -146,7 +153,11 @@ func appendCheckedKey(dst []byte, s, reserved string) ([]byte, error) {
 }
 
 func appendStringKey(dst []byte, s string) ([]byte, error) {
-	return appendCheckedKey(dst, s, reservedChars)
+	return appendCheckedKey(
+		dst,
+		strings.NewReplacer(",", "", "|", "").Replace(s),
+		reservedChars,
+	)
 }
 
 func appendURLKey(dst []byte, s string) ([]byte, error) {
@@ -198,7 +209,7 @@ func appendBucketMeta(dst []byte, b *metrics.MetricActive) ([]byte, error) {
 }
 
 func appendIntField(dst []byte, v int) []byte {
-	dst = append(dst, fieldSep...)
+	dst = append(dst, domain.FieldSeparator...)
 
 	return strconv.AppendInt(dst, int64(v), 10)
 }

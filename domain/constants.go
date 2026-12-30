@@ -16,3 +16,5 @@ const (
 	November  = 11
 	December  = 12
 )
+
+const FieldSeparator = "|"

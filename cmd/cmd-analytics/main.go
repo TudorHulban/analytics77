@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
+	"time"
 
 	appanalytics "github.com/tudorhulban/analytics77/app-analytics"
 	"github.com/tudorhulban/analytics77/cmd"
@@ -13,11 +16,12 @@ import (
 	"github.com/tudorhulban/hxerrors"
 )
 
+// Use
+// go run . export.1798551071
+// if app should be created from previous export.
+
 func main() {
 	configRaw := initialization.GetConfigurationRaw(cmd.PathConfig)
-
-	// dir, _ := os.Getwd()
-	// fmt.Println("Current Working Directory:", dir)
 
 	configuration, errParse := initialization.NewConfiguration(configRaw)
 	if errParse != nil {
@@ -31,11 +35,46 @@ func main() {
 		)
 	}
 
-	// fmt.Println(configuration)
-	// fmt.Println(
-	// 	len(configuration.Sites),
-	// 	configuration.Sites[0].Name,
-	// )
+	var pathBackup string
+
+	if len(os.Args) > 1 {
+		pathBackup = os.Args[1]
+	}
+
+	app := appanalytics.InitializeApp(
+		&appanalytics.ParamsInitializeApp{
+			ConfigPortRPC:  configuration.PortRPC,
+			ConfigPortHTTP: configuration.PortHTTP,
+
+			PathFilesPublic: cmd.PublicFolder,
+			PathLogFile:     configuration.PathLogFile,
+			PathStorage:     configuration.PathStorage,
+			PathBackup:      pathBackup,
+
+			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
+
+			Sites: configuration.Sites,
+		},
+
+		&appanalytics.PiersInitializeApp{
+			Writer:   os.Stderr,
+			FuncExit: os.Exit,
+		},
+	)
+
+	defer func() {
+		version := strconv.FormatInt(time.Now().UTC().Unix(), 10)
+		w := &suffixWriter{suffix: version}
+
+		if err := app.Datacenter.ExportFull(version, w); err != nil {
+			log.Println("export failed:", err)
+		}
+
+		if w.f != nil {
+			fmt.Println("wrote:", w.f.Name())
+			_ = w.f.Close()
+		}
+	}()
 
 	// Context that cancels on SIGINT or SIGTERM
 	ctx, stop := signal.NotifyContext(
@@ -61,26 +100,6 @@ func main() {
 
 		os.Exit(1)
 	}()
-
-	app := appanalytics.InitializeApp(
-		&appanalytics.ParamsInitializeApp{
-			ConfigPortRPC:  configuration.PortRPC,
-			ConfigPortHTTP: configuration.PortHTTP,
-
-			PathFilesPublic: cmd.PublicFolder,
-			PathLogFile:     configuration.PathLogFile,
-			PathStorage:     configuration.PathStorage,
-
-			KeyGeolocationAPI: os.Getenv(cmd.OSAPIGeolocation),
-
-			Sites: configuration.Sites,
-		},
-
-		&appanalytics.PiersInitializeApp{
-			Writer:   os.Stderr,
-			FuncExit: os.Exit,
-		},
-	)
 
 	// context.Canceled is not an error — it is the shutdown request itself
 	if errStart := app.Start(ctx); errStart != nil {
