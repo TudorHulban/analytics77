@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/tudorhulban/analytics77/domain"
 )
 
 type ParamsNewDataset struct {
@@ -67,8 +68,8 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 		"/pricing",
 	}
 
-	maxBrowsers := int(params.MaxNumberBrowsers)
-	maxOS := int(params.MaxNumberOperatingSystems)
+	maxBrowsers := min(int(params.MaxNumberBrowsers), int(domain.SamsungInternet))
+	maxOS := min(int(params.MaxNumberOperatingSystems), int(domain.IOS))
 
 	_, errWriteHeader := w.Write(
 		[]byte("{\"default_iana_location\":\"Europe/Bucharest\",\"default_site_to_present\":\"siteA\",\"site_names\":[\"siteA\",\"siteB\"]}\n"),
@@ -85,19 +86,22 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 			profile := profiles[rng.Intn(len(profiles))]
 			url := urls[rng.Intn(len(urls))]
 
-			osEnum := 0
+			osEnum := domain.OS(0)
 			if maxOS > 0 {
-				osEnum = rng.Intn(maxOS + 1)
+				osEnum = domain.OS(rng.Intn(maxOS) + 1) //nolint:gosec
 			}
 
-			browserEnum := 0
+			browserEnum := domain.Browser(0)
 			if maxBrowsers > 0 {
-				browserEnum = rng.Intn(maxBrowsers + 1)
+				browserEnum = domain.Browser(rng.Intn(maxBrowsers) + 1) //nolint:gosec
 			}
+
+			osCount := 1 + rng.Intn(3)
+			browserCount := 1 + rng.Intn(3)
 
 			_, errWriteLine := fmt.Fprintf(
 				w,
-				"%s|Europe/Bucharest|%s|%04d|%02d|%02d|%02d|1|ips=%s:1|asn=%s:1|countries=%s:1|cities=%s:1|urls=%s:1|os=1:%d|browsers=1:%d\n",
+				"%s|Europe/Bucharest|%s|%04d|%02d|%02d|%02d|1|ips=%s:1|asn=%s:1|countries=%s:1|cities=%s:1|urls=%s:1|os=%d:%d|browsers=%d:%d\n",
 
 				site,
 				params.Version,
@@ -111,7 +115,9 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 				profile.city,
 				url,
 				osEnum,
+				osCount,
 				browserEnum,
+				browserCount,
 			)
 
 			require.NoError(t, errWriteLine)
