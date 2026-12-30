@@ -1,0 +1,120 @@
+package fixtures
+
+import (
+	"fmt"
+	"io"
+	"math/rand"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+type ParamsNewDataset struct {
+	Version string
+
+	MaxNumberBrowsers         uint16
+	MaxNumberOperatingSystems uint16
+}
+
+type clientProfile struct {
+	ip      string
+	asn     string
+	country string
+	city    string
+}
+
+func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
+	t.Helper()
+
+	loc, errLoadLocation := time.LoadLocation("Europe/Bucharest")
+	require.NoError(t, errLoadLocation)
+
+	rng := rand.New(rand.NewSource(1)) //nolint:gosec
+	sites := []string{
+		"siteA",
+		// "siteB",
+	}
+	profiles := []clientProfile{
+		{
+			ip:      "1.1.1.1",
+			asn:     "AS13335",
+			country: "AUS",
+			city:    "South Brisbane",
+		},
+		{
+			ip:      "8.8.8.8",
+			asn:     "AS15169",
+			country: "USA",
+			city:    "Mountain View",
+		},
+		{
+			ip:      "9.9.9.9",
+			asn:     "AS19281",
+			country: "DEU",
+			city:    "Berlin",
+		},
+		{
+			ip:      "185.220.101.4",
+			asn:     "AS205100",
+			country: "ROU",
+			city:    "Bucharest",
+		},
+	}
+	urls := []string{
+		"/",
+		"/docs",
+		"/pricing",
+	}
+
+	maxBrowsers := int(params.MaxNumberBrowsers)
+	maxOS := int(params.MaxNumberOperatingSystems)
+
+	_, errWriteHeader := w.Write(
+		[]byte("{\"default_iana_location\":\"Europe/Bucharest\",\"default_site_to_present\":\"siteA\",\"site_names\":[\"siteA\",\"siteB\"]}\n"),
+	)
+	require.NoError(t, errWriteHeader)
+
+	start := time.Date(2026, 12, 1, 0, 0, 0, 0, loc)
+	end := time.Date(2026, 12, 30, 0, 0, 0, 0, loc)
+
+	for _, site := range sites {
+		for day := start; !day.After(end); day = day.AddDate(0, 0, 1) {
+			hour := 9 + rng.Intn(12)
+
+			profile := profiles[rng.Intn(len(profiles))]
+			url := urls[rng.Intn(len(urls))]
+
+			osEnum := 0
+			if maxOS > 0 {
+				osEnum = rng.Intn(maxOS + 1)
+			}
+
+			browserEnum := 0
+			if maxBrowsers > 0 {
+				browserEnum = rng.Intn(maxBrowsers + 1)
+			}
+
+			_, errWriteLine := fmt.Fprintf(
+				w,
+				"%s|Europe/Bucharest|%s|%04d|%02d|%02d|%02d|1|ips=%s:1|asn=%s:1|countries=%s:1|cities=%s:1|urls=%s:1|os=1:%d|browsers=1:%d\n",
+
+				site,
+				params.Version,
+				day.Year(),
+				int(day.Month()),
+				day.Day(),
+				hour,
+				profile.ip,
+				profile.asn,
+				profile.country,
+				profile.city,
+				url,
+				osEnum,
+				browserEnum,
+			)
+
+			require.NoError(t, errWriteLine)
+		}
+	}
+}
