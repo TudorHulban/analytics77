@@ -16,6 +16,10 @@ import (
 	"github.com/tudorhulban/hxerrors"
 )
 
+// Use
+// go run . export.1798551071
+// if app should be created from previous export.
+
 func main() {
 	configRaw := initialization.GetConfigurationRaw(cmd.PathConfig)
 

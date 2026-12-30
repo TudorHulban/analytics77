@@ -152,12 +152,12 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		)
 	}
 
-	var dataCenter *datacenter.DataCenter
+	var dc *datacenter.DataCenter
 
 	if len(params.PathBackup) == 0 {
 		var errCrDatacenter error
 
-		dataCenter, errCrDatacenter = datacenter.NewDataCenter(
+		dc, errCrDatacenter = datacenter.NewDataCenter(
 			datacenter.ParamsNewDataCenter{
 				DefaultIANALocation: fixtures.DefaultLocationIANA,
 				DefaultSiteToPresent: hxhelpers.
@@ -204,7 +204,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			)
 		}
 
-		if errImport := dataCenter.Import(reader); errImport != nil {
+		if errImport := loaded.Import(reader); errImport != nil {
 			fmt.Fprintf(
 				piers.Writer,
 				"error InitializeApp - import backup: %s\n",
@@ -216,12 +216,12 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			)
 		}
 
-		dataCenter = &loaded
+		dc = &loaded
 	}
 
 	serviceAnalytics, errCrServiceAnalytics := sanalytics.NewServiceAnalytics(
 		&sanalytics.PiersNewServiceAnalytics{
-			Datacenter: dataCenter,
+			Datacenter: dc,
 		},
 	)
 	if errCrServiceAnalytics != nil {
@@ -241,7 +241,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		&transporttcp.PiersNewTransportTCP{
 			ServiceLogging: serviceLogging,
 			ServiceGeo:     serviceGeo,
-			Datacenter:     dataCenter,
+			Datacenter:     dc,
 		},
 	)
 	if errCrTransport != nil {
@@ -323,7 +323,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 
 		fnFreeResources: fnCloseLogging,
 
-		Datacenter: dataCenter,
+		Datacenter: dc,
 
 		portHTTP: params.ConfigPortHTTP,
 	}
