@@ -12,6 +12,7 @@ import (
 
 	appanalytics "github.com/tudorhulban/analytics77/app-analytics"
 	"github.com/tudorhulban/analytics77/cmd"
+	"github.com/tudorhulban/analytics77/helpers"
 	"github.com/tudorhulban/analytics77/infra/initialization"
 	"github.com/tudorhulban/hxerrors"
 )
@@ -64,15 +65,17 @@ func main() {
 
 	defer func() {
 		version := strconv.FormatInt(time.Now().UTC().Unix(), 10)
-		w := &suffixWriter{suffix: version}
+		w := &helpers.SuffixWriter{
+			Suffix: version,
+		}
 
 		if err := app.Datacenter.ExportFull(version, w); err != nil {
 			log.Println("export failed:", err)
 		}
 
-		if w.f != nil {
-			fmt.Println("wrote:", w.f.Name())
-			_ = w.f.Close()
+		if w.FileHandler != nil {
+			fmt.Println("wrote:", w.FileHandler.Name())
+			_ = w.FileHandler.Close()
 		}
 	}()
 
