@@ -2,15 +2,68 @@ package appanalytics
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/TudorHulban/hxgo/components/inputs"
 	"github.com/TudorHulban/hxgo/dsl"
 	"github.com/gofiber/fiber/v3"
+	"github.com/tudorhulban/analytics77/domain/site"
 	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
 	"github.com/tudorhulban/analytics77/templates/fragments"
 	"github.com/tudorhulban/analytics77/templates/layouts"
 )
+
+type paramsTopBar struct {
+	nowTime              time.Time
+	defaultSiteToPresent site.SiteName
+	sitesToPresent       []inputs.Option
+	numberValues         int64
+}
+
+func topBar(params *paramsTopBar) *fragments.TopBar {
+	return &fragments.TopBar{
+		URLBtnToday: WSRouteToday,
+		URLBtnSync:  WSRouteSync,
+
+		SiteCombo: fragments.ComboSite{
+			SelectedValue: params.defaultSiteToPresent,
+			Status:        "Active",
+
+			OptionsSite: params.sitesToPresent,
+		},
+
+		PeriodToggler: fragments.PeriodToggle{
+			ShowMonth: true,
+			ShowDay:   true,
+			ShowHour:  true,
+		},
+
+		SelectMonth: fragments.NewComboSelectMonth(
+			params.nowTime,
+			_DefaultMonthsBehind,
+			_DefaultMonthsAhead,
+		),
+		SelectDay: fragments.NewComboSelectDay(
+			params.nowTime,
+			_DefaultDaysBehind,
+			_DefaultDaysAhead,
+		),
+		SelectHour: fragments.NewComboSelectHour(
+			params.nowTime,
+			_DefaultHoursBehind,
+			_DefaultHoursAhead,
+		),
+
+		CounterRecords: fragments.Counter{
+			CSSDivClass: "records-counter",
+			SpanID:      _CSSIdCounterRecordsValue,
+
+			FAwesomeIcon: "fa-database",
+			Label:        strconv.Itoa(int(params.numberValues)),
+		},
+	}
+}
 
 func (a *App) handlerPage(c fiber.Ctx) error {
 	now := time.Now()
@@ -52,48 +105,6 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 
 	c.Set("Content-Type", "text/html")
 
-	top := fragments.TopBar{
-		URLBtnToday: WSRouteToday,
-		URLBtnSync:  WSRouteSync,
-
-		SiteCombo: fragments.ComboSite{
-			SelectedValue: a.Datacenter.DefaultSiteToPresent,
-			Status:        "Active",
-
-			OptionsSite: inputOptions,
-		},
-
-		PeriodToggler: fragments.PeriodToggle{
-			ShowMonth: true,
-			ShowDay:   true,
-			ShowHour:  true,
-		},
-
-		SelectMonth: fragments.NewComboSelectMonth(
-			now,
-			_DefaultMonthsBehind,
-			_DefaultMonthsAhead,
-		),
-		SelectDay: fragments.NewComboSelectDay(
-			now,
-			_DefaultDaysBehind,
-			_DefaultDaysAhead,
-		),
-		SelectHour: fragments.NewComboSelectHour(
-			now,
-			_DefaultHoursBehind,
-			_DefaultHoursAhead,
-		),
-
-		CounterRecords: fragments.Counter{
-			CSSDivClass: "records-counter",
-			SpanID:      _CSSIdCounterRecordsValue,
-
-			FAwesomeIcon: "fa-database",
-			Label:        "1777",
-		},
-	}
-
 	defaultSiteRegistry, exists := a.Datacenter.GetRegistry(a.Datacenter.DefaultSiteToPresent)
 	if !exists {
 		p := layouts.Page{
@@ -107,7 +118,14 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 						dsl.AttrClass("page active"),
 						dsl.AttrID("analytics-page"),
 
-						top.Build(),
+						topBar(
+							&paramsTopBar{
+								defaultSiteToPresent: a.Datacenter.DefaultSiteToPresent,
+								sitesToPresent:       inputOptions,
+								nowTime:              now,
+							},
+						).
+							Build(),
 					),
 				),
 			},
@@ -191,7 +209,16 @@ func (a *App) handlerPage(c fiber.Ctx) error {
 					dsl.AttrClass("page active"),
 					dsl.AttrID("analytics-page"),
 
-					top.Build(),
+					topBar(
+						&paramsTopBar{
+							defaultSiteToPresent: a.Datacenter.DefaultSiteToPresent,
+							sitesToPresent:       inputOptions,
+							nowTime:              now,
+							numberValues:         topN.IPs.NumberValues(),
+						},
+					).
+						Build(),
+
 					h.Build(),
 				),
 			),
