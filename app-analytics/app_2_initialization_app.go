@@ -61,6 +61,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp (passed params): %s\n",
+
 			hxerrors.ErrNilInput{
 				InputName: "PathStorage",
 			}.
@@ -76,6 +77,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp (passed params): %s\n",
+
 			hxerrors.ErrNilInput{
 				InputName: "KeyGeolocationAPI",
 			}.
@@ -94,6 +96,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create service storage: %s\n",
+
 			errCrServiceStorage.Error(),
 		)
 
@@ -112,6 +115,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create service storage: %s\n",
+
 			errCrServiceGeo.Error(),
 		)
 
@@ -131,6 +135,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create listener: %s\n",
+
 			errListener.Error(),
 		)
 
@@ -144,6 +149,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create servce logging: %s\n",
+
 			errCrServiceLogging.Error(),
 		)
 
@@ -179,6 +185,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			fmt.Fprintf(
 				piers.Writer,
 				"error InitializeApp - create datacenter: %s\n",
+
 				errCrDatacenter.Error(),
 			)
 
@@ -196,6 +203,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			fmt.Fprintf(
 				piers.Writer,
 				"error InitializeApp - backup read: %s\n",
+
 				errCr.Error(),
 			)
 
@@ -208,6 +216,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 			fmt.Fprintf(
 				piers.Writer,
 				"error InitializeApp - import backup: %s\n",
+
 				errImport.Error(),
 			)
 
@@ -228,6 +237,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create service analytics: %s\n",
+
 			errCrServiceAnalytics.Error(),
 		)
 
@@ -248,6 +258,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create transport TCP: %s\n",
+
 			errCrTransport.Error(),
 		)
 
@@ -293,8 +304,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		static.New(params.PathFilesPublic),
 	)
 
-	// optional. just for developing.
-
+	// TODO: optional. just for developing. take out in end.
 	clientAnalytics, errCrClient := clientanalytics.NewClientAnalytics(
 		"siteA",
 		transportTCP,
@@ -303,6 +313,7 @@ func InitializeApp(params *ParamsInitializeApp, piers *PiersInitializeApp) *App 
 		fmt.Fprintf(
 			piers.Writer,
 			"error InitializeApp - create client analytics: %s\n",
+
 			errCrClient.Error(),
 		)
 
