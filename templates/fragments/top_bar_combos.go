@@ -6,6 +6,7 @@ import (
 
 	"github.com/TudorHulban/hxgo/components/inputs"
 	"github.com/TudorHulban/hxgo/dsl"
+	"github.com/TudorHulban/hxgo/hx"
 	"github.com/tudorhulban/analytics77/domain/site"
 )
 
@@ -51,7 +52,7 @@ func (elem ComboSelectMonth) Build() dsl.Node {
 		dsl.AttrID(_IDComboSelectMonth),
 
 		inputs.InputSelect{
-			CSSInputID: _IDSelectMonth,
+			CSSInputID: IDSelectMonth,
 
 			SelectedValue: elem.SelectedValue,
 			SelectOptions: elem.OptionsMonth,
@@ -101,7 +102,7 @@ func (elem ComboSelectDay) Build() dsl.Node {
 		dsl.AttrID(_IDComboSelectDay),
 
 		inputs.InputSelect{
-			CSSInputID: _IDSelectDay,
+			CSSInputID: IDSelectDay,
 
 			SelectedValue: elem.SelectedValue,
 			SelectOptions: elem.OptionsDay,
@@ -149,7 +150,7 @@ func (elem ComboSelectHour) Build() dsl.Node {
 		dsl.AttrID(_IDComboSelectHour),
 
 		inputs.InputSelect{
-			CSSInputID: _IDSelectHour,
+			CSSInputID: IDSelectHour,
 
 			SelectedValue: elem.SelectedValue,
 			SelectOptions: elem.OptionsHour,
@@ -162,6 +163,8 @@ type ComboSite struct {
 	SelectedValue site.SiteName
 	Status        string
 
+	Action hx.Action
+
 	OptionsSite []inputs.Option
 }
 
@@ -173,10 +176,14 @@ func (elem *ComboSite) Build() dsl.Node {
 		),
 
 		inputs.InputSelect{
-			CSSDivID: "siteSelector",
+			CSSDivID: IDSiteSelectorDiv,
+
+			CSSInputID: IDSiteSelector,
 
 			SelectedValue: string(elem.SelectedValue),
 			SelectOptions: elem.OptionsSite,
+
+			Action: elem.Action,
 		}.
 			Build(),
 

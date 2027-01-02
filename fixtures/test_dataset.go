@@ -36,6 +36,13 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 		"siteA",
 		// "siteB",
 	}
+
+	const (
+		usa     = "USA"
+		sanJose = "San Jose"
+	)
+
+	// Exact PoP may vary under anycast.
 	profiles := []clientProfile{
 		{
 			ip:      "1.1.1.1",
@@ -46,7 +53,7 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 		{
 			ip:      "8.8.8.8",
 			asn:     "AS15169",
-			country: "USA",
+			country: usa,
 			city:    "Mountain View",
 		},
 		{
@@ -60,6 +67,66 @@ func NewDataset(t *testing.T, params *ParamsNewDataset, w io.Writer) {
 			asn:     "AS205100",
 			country: "ROU",
 			city:    "Bucharest",
+		},
+		{
+			ip:      "1.0.0.1", // Cloudflare secondary
+			asn:     "AS13335",
+			country: "AUS",
+			city:    "South Brisbane",
+		},
+		{
+			ip:      "8.8.4.4", // Google Public DNS secondary
+			asn:     "AS15169",
+			country: usa,
+			city:    "Mountain View",
+		},
+		{
+			ip:      "149.112.112.112", // Quad9 secondary
+			asn:     "AS19281",
+			country: usa,
+			city:    "Berkeley",
+		},
+		{
+			ip:      "208.67.222.222", // Cisco OpenDNS / Umbrella primary
+			asn:     "AS36692",
+			country: usa,
+			city:    sanJose,
+		},
+		{
+			ip:      "208.67.220.220", // Cisco OpenDNS / Umbrella secondary
+			asn:     "AS36692",
+			country: usa,
+			city:    sanJose,
+		},
+		{
+			ip:      "94.140.14.14", // AdGuard DNS primary
+			asn:     "AS212772",
+			country: "CYP",
+			city:    "Limassol",
+		},
+		{
+			ip:      "45.90.28.0", // NextDNS anycast prefix anchor
+			asn:     "AS34939",
+			country: usa,
+			city:    "Wilmington",
+		},
+		{
+			ip:      "76.76.2.0", // Control D anycast DNS
+			asn:     "AS398962",
+			country: "CAN",
+			city:    "Toronto",
+		},
+		{
+			ip:      "185.228.168.168", // CleanBrowsing Family Filter
+			asn:     "AS205157",
+			country: usa,
+			city:    sanJose,
+		},
+		{
+			ip:      "77.88.8.8", // Yandex DNS
+			asn:     "AS13238",
+			country: "RUS",
+			city:    "Moscow",
 		},
 	}
 	urls := []string{

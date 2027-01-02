@@ -42,6 +42,7 @@ func (m *MetaActive[T]) AsMetrics() []Metric {
 	}
 
 	out := make([]Metric, 0, bits.OnesCount32(mask))
+
 	for ix := range 7 {
 		if mask&(1<<ix) == 0 {
 			continue
