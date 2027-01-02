@@ -23,7 +23,7 @@ func InitializeTransportHTTPRoutes(app *App) {
 }
 
 func InitializeTransportWS(app *App) {
-	app.transportWS.Register("/login", app.wsLogger)
+	app.transportWS.Register(WSRouteLogin, app.wsLogger)
 	app.transportWS.Register(WSRouteToday, app.wsToday)
 	app.transportWS.Register(WSRouteSync, app.wsSearch)
 

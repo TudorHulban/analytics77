@@ -3,16 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
-	"time"
 
 	appanalytics "github.com/tudorhulban/analytics77/app-analytics"
 	"github.com/tudorhulban/analytics77/cmd"
-	"github.com/tudorhulban/analytics77/helpers"
 	"github.com/tudorhulban/analytics77/infra/initialization"
 	"github.com/tudorhulban/hxerrors"
 )
@@ -63,21 +59,21 @@ func main() {
 		},
 	)
 
-	defer func() {
-		version := strconv.FormatInt(time.Now().UTC().Unix(), 10)
-		w := &helpers.SuffixWriter{
-			Suffix: version,
-		}
+	// defer func() {
+	// 	version := strconv.FormatInt(time.Now().UTC().Unix(), 10)
+	// 	w := &helpers.SuffixWriter{
+	// 		Suffix: version,
+	// 	}
 
-		if err := app.Datacenter.ExportFull(version, w); err != nil {
-			log.Println("export failed:", err)
-		}
+	// 	if err := app.Datacenter.ExportFull(version, w); err != nil {
+	// 		log.Println("export failed:", err)
+	// 	}
 
-		if w.FileHandler != nil {
-			fmt.Println("wrote:", w.FileHandler.Name())
-			_ = w.FileHandler.Close()
-		}
-	}()
+	// 	if w.FileHandler != nil {
+	// 		fmt.Println("wrote:", w.FileHandler.Name())
+	// 		_ = w.FileHandler.Close()
+	// 	}
+	// }()
 
 	// Context that cancels on SIGINT or SIGTERM
 	ctx, stop := signal.NotifyContext(

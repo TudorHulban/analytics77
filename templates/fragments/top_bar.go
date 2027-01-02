@@ -130,7 +130,7 @@ func (elem *TopBar) Build() dsl.Node {
 					dsl.AttrID(_IDButtonSync),
 
 					dsl.I(
-						dsl.AttrHXPOST("fas fa-sync"),
+						dsl.AttrClass("fas fa-sync"),
 					),
 
 					dsl.Text("Sync"),
@@ -139,9 +139,9 @@ func (elem *TopBar) Build() dsl.Node {
 						dsl.AttrHXGET(elem.URLBtnSync),
 					),
 					dsl.AttrHXSend(
-						_IDSelectMonth,
-						_IDSelectDay,
-						_IDSelectHour,
+						IDSelectMonth,
+						IDSelectDay,
+						IDSelectHour,
 					),
 				),
 

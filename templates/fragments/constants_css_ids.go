@@ -6,9 +6,12 @@ const (
 	_IDComboSelectDay   = "dayGroup"
 	_IDComboSelectHour  = "hourGroup"
 
-	_IDSelectMonth = "monthSelect"
-	_IDSelectDay   = "daySelect"
-	_IDSelectHour  = "hourSelect"
+	IDSelectMonth = "monthSelect"
+	IDSelectDay   = "daySelect"
+	IDSelectHour  = "hourSelect"
+
+	IDSiteSelectorDiv = "siteSelection"
+	IDSiteSelector    = "siteSelector"
 )
 
 // top bar sync buttons

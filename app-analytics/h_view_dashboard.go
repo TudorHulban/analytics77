@@ -7,6 +7,7 @@ import (
 
 	"github.com/TudorHulban/hxgo/components/inputs"
 	"github.com/TudorHulban/hxgo/dsl"
+	"github.com/TudorHulban/hxgo/hx"
 	"github.com/gofiber/fiber/v3"
 	"github.com/tudorhulban/analytics77/domain/site"
 	clientanalytics "github.com/tudorhulban/analytics77/shared/client-analytics"
@@ -31,6 +32,17 @@ func topBar(params *paramsTopBar) *fragments.TopBar {
 			Status:        "Active",
 
 			OptionsSite: params.sitesToPresent,
+
+			Action: hx.Action{
+				Method:   hx.HXGET,
+				Endpoint: WSRouteSync,
+
+				Sends: []string{
+					fragments.IDSelectMonth,
+					fragments.IDSelectDay,
+					fragments.IDSelectHour,
+				},
+			},
 		},
 
 		PeriodToggler: fragments.PeriodToggle{
@@ -41,16 +53,19 @@ func topBar(params *paramsTopBar) *fragments.TopBar {
 
 		SelectMonth: fragments.NewComboSelectMonth(
 			params.nowTime,
+
 			_DefaultMonthsBehind,
 			_DefaultMonthsAhead,
 		),
 		SelectDay: fragments.NewComboSelectDay(
 			params.nowTime,
+
 			_DefaultDaysBehind,
 			_DefaultDaysAhead,
 		),
 		SelectHour: fragments.NewComboSelectHour(
 			params.nowTime,
+
 			_DefaultHoursBehind,
 			_DefaultHoursAhead,
 		),
